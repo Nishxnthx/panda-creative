@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme{
+  --color-ink: #0c1a24;
+  --color-teal: #12303f;
+  --color-deep: #08121a;
+  --color-pink: #ff2e93;
+  --color-cyan: #22e5ff;
+  --color-cream: #f3efe8;
+  --color-gold: #e8b85c;
+  --color-whatsapp: #25d366;
+
+  --font-heading: "Archivo", sans-serif;
+  --font-script: "Cormorant Garamond", Georgia, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Archivo", sans-serif;
+    background-color: #0c1a24;
+    color: #f3efe8;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.heading-glitch {
+  font-family: "Archivo", sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1;
+  font-stretch: 125%;
+  font-variation-settings: 'wdth' 125;
+  text-shadow: 3px 2px 0 rgba(255, 46, 147, 0.85), -3px -2px 0 rgba(34, 229, 255, 0.85);
+}
+
+.heading-wide {
+  font-family: "Archivo", sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-stretch: 125%;
+  font-variation-settings: 'wdth' 125;
+  letter-spacing: 0.12em;
+}
+
+.font-script {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+}
+
+/* Light sweep shine animation for buttons */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 50%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: rotate(25deg);
+  pointer-events: none;
+  transition: none;
+}
+
+.btn-shine:hover::after {
+  left: 150%;
+  transition: left 0.75s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
