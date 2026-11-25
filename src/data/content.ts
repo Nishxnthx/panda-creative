@@ -92,8 +92,7 @@ export const weddingPackageData = {
     'Outdoor shoot',
     'Videography',
     'Premium album',
-    '40 sheets album',
-    'Suitcase with padding + 6 special sheets',
+    'Suitcase with padding + 5 special sheets',
   ],
   complementary: {
     tag: 'COMPLEMENTARY',
@@ -106,7 +105,7 @@ export const polaroidsData = {
   kicker: 'Premium',
   heading: 'Customized polaroids',
   subheading: 'For school & college students',
-  discountBadge: '20% OFF',
+  discountBadge: '10% OFF',
   ctaText: 'Order polaroids',
 }
 
