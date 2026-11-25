@@ -17,7 +17,7 @@ export const App: React.FC = () => {
   const [isLoaded, setIsLoaded] = useState(false)
 
   return (
-    <div className="relative min-h-screen bg-[#0c1a24] text-[#f3efe8]">
+    <div className="relative min-h-screen bg-[#0e0e0f] text-[#f4f1ea]">
       {/* Desktop Custom Cursor */}
       <Cursor />
 

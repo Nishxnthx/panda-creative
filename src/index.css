@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
-@theme{
-  --color-ink: #0c1a24;
-  --color-teal: #12303f;
-  --color-deep: #08121a;
-  --color-pink: #ff2e93;
-  --color-cyan: #22e5ff;
-  --color-cream: #f3efe8;
-  --color-gold: #e8b85c;
+@theme {
+  --color-ink: #0e0e0f;
+  --color-teal: #1c1c1f;
+  --color-deep: #070708;
+  --color-pink: #c9a24d;
+  --color-cyan: #e8e8ec;
+  --color-cream: #f4f1ea;
+  --color-gold: #e0c386;
   --color-whatsapp: #25d366;
+  --color-surface: #1c1c1f;
+  --color-accent: #c9a24d;
+  --color-platinum: #e8e8ec;
+  --color-ivory: #f4f1ea;
+  --color-bronze: #8a6a1f;
 
   --font-heading: "Archivo", sans-serif;
   --font-script: "Cormorant Garamond", Georgia, serif;
@@ -18,8 +23,8 @@
   html {
     scroll-behavior: smooth;
     font-family: "Archivo", sans-serif;
-    background-color: #0c1a24;
-    color: #f3efe8;
+    background-color: #0e0e0f;
+    color: #f4f1ea;
   }
 
   body {
@@ -34,7 +39,7 @@
   line-height: 1;
   font-stretch: 125%;
   font-variation-settings: 'wdth' 125;
-  text-shadow: 3px 2px 0 rgba(255, 46, 147, 0.85), -3px -2px 0 rgba(34, 229, 255, 0.85);
+  text-shadow: 3px 2px 0 rgba(201, 162, 77, 0.85), -3px -2px 0 rgba(232, 232, 236, 0.85);
 }
 
 .heading-wide {

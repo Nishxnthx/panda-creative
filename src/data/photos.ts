@@ -26,6 +26,47 @@ export interface PolaroidPhoto {
   rotation: number
 }
 
+export interface HeroSlide {
+  src: string
+  alt: string
+  category: string
+  caption: string
+}
+
+// Featured Work Viewfinder Slideshow (5 photos from /public)
+export const heroSlides: HeroSlide[] = [
+  {
+    src: '/wedding.jpg',
+    alt: 'Traditional Muhurtham Wedding Ceremonies',
+    category: 'WEDDING',
+    caption: 'Muhurtham Bliss',
+  },
+  {
+    src: '/baby.jpg',
+    alt: 'Baby Shower & Family Celebrations',
+    category: 'BABY & FAMILY',
+    caption: 'First Smiles & Pure Joy',
+  },
+  {
+    src: '/house.jpg',
+    alt: 'Griha Pravesham Sacred Homam',
+    category: 'EVENTS',
+    caption: 'New Beginnings & Blessings',
+  },
+  {
+    src: '/Ear.jpg',
+    alt: 'Child Ear Piercing Candid Heritage',
+    category: 'CEREMONY',
+    caption: 'Sacred Traditions',
+  },
+  {
+    src: '/partner-akka.jpg',
+    alt: 'Outdoor Bridal Couple Portrait',
+    category: 'PORTRAIT',
+    caption: 'Timeless Elegance',
+  },
+]
+
 // 1. Hero background photo
 export const heroPhoto = {
   src: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=80',
@@ -68,7 +109,7 @@ export const servicePhotos = [
   },
   {
     serviceId: 'puberty',
-    src: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=80',
+    src: '/pub.jpg',
     alt: 'Puberty Function Traditional Attire',
     label: 'Manjal Neerattu Vizha / Puberty Function',
   },
@@ -92,7 +133,7 @@ export const servicePhotos = [
   },
   {
     serviceId: 'birthday',
-    src: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=900&q=80',
+    src: '/bday.jpg',
     alt: 'Birthday Milestone Celebration',
     label: 'Birthday Party & Kids Candid Shoot',
   },

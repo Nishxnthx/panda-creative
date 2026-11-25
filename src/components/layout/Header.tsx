@@ -73,13 +73,13 @@ export const Header: React.FC = () => {
     <>
       <header
         ref={headerRef}
-        className="fixed top-0 left-0 right-0 z-40 bg-[#0c1a24]/85 backdrop-blur-md border-b border-white/10 transition-colors"
+        className="fixed top-0 left-0 right-0 z-40 bg-[#0e0e0f]/85 backdrop-blur-md border-b border-white/10 transition-colors"
       >
         {/* Top Scroll Progress Bar */}
         <div
           ref={progressBarRef}
           style={{ transformOrigin: 'left' }}
-          className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#ff2e93] via-[#e8b85c] to-[#22e5ff] scale-x-0 z-50 pointer-events-none"
+          className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#c9a24d] via-[#e0c386] to-[#e8e8ec] scale-x-0 z-50 pointer-events-none"
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
@@ -91,10 +91,10 @@ export const Header: React.FC = () => {
           >
             <PandaLogo size={46} className="group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
-              <span className="font-extrabold tracking-wide uppercase text-base sm:text-lg text-white group-hover:text-[#22e5ff] transition-colors leading-tight">
+              <span className="font-extrabold tracking-wide uppercase text-base sm:text-lg text-white group-hover:text-[#e8e8ec] transition-colors leading-tight">
                 {studioInfo.shortName}
               </span>
-              <span className="text-[10px] tracking-[0.2em] uppercase font-semibold text-[#ff2e93]">
+              <span className="text-[10px] tracking-[0.2em] uppercase font-semibold text-[#c9a24d]">
                 Photography
               </span>
             </div>
@@ -106,7 +106,7 @@ export const Header: React.FC = () => {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-xs font-bold uppercase tracking-wider text-white/80 hover:text-[#22e5ff] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-[#ff2e93] hover:after:w-full after:transition-all after:duration-300"
+                className="text-xs font-bold uppercase tracking-wider text-white/80 hover:text-[#e8e8ec] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-[#c9a24d] hover:after:w-full after:transition-all after:duration-300"
               >
                 {link.label}
               </a>
@@ -127,7 +127,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open Navigation Menu"
-              className="md:hidden w-11 h-11 rounded-full border border-white/20 flex flex-col items-center justify-center gap-1.5 text-white hover:border-[#22e5ff] hover:text-[#22e5ff] transition-colors focus:outline-none"
+              className="md:hidden w-11 h-11 rounded-full border border-white/20 flex flex-col items-center justify-center gap-1.5 text-white hover:border-[#e8e8ec] hover:text-[#e8e8ec] transition-colors focus:outline-none"
             >
               <span className="w-5 h-0.5 bg-current transition-transform" />
               <span className="w-5 h-0.5 bg-current transition-transform" />

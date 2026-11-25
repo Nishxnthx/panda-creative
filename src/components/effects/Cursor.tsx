@@ -73,10 +73,10 @@ export const Cursor: React.FC = () => {
       style={{ display: isVisible ? 'flex' : 'none' }}
       className={`fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-[9999] items-center justify-center rounded-full transition-[width,height,background-color,border-color] duration-300 ease-out ${
         hasLabel
-          ? 'w-20 h-20 bg-[#ff2e93] text-white font-extrabold text-xs tracking-widest shadow-[0_0_25px_rgba(255,46,147,0.6)]'
+          ? 'w-20 h-20 bg-[#c9a24d] text-[#0e0e0f] font-extrabold text-xs tracking-widest shadow-[0_0_25px_rgba(201,162,77,0.6)]'
           : isHovered
-            ? 'w-10 h-10 bg-[#22e5ff]/20 border-2 border-[#22e5ff]'
-            : 'w-3.5 h-3.5 bg-[#22e5ff] shadow-[0_0_12px_#22e5ff]'
+            ? 'w-10 h-10 bg-[#e8e8ec]/20 border-2 border-[#e8e8ec]'
+            : 'w-3.5 h-3.5 bg-[#e8e8ec] shadow-[0_0_12px_#e8e8ec]'
       }`}
     >
       {hasLabel && (

@@ -64,7 +64,7 @@ export const ServiceMarquee: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="w-full bg-[#ff2e93] text-[#08121a] py-3.5 sm:py-4.5 overflow-hidden select-none border-y-2 border-[#ff2e93] shadow-[0_4px_25px_rgba(255,46,147,0.35)] relative z-20"
+      className="w-full bg-[#c9a24d] text-[#0e0e0f] py-3.5 sm:py-4.5 overflow-hidden select-none border-y-2 border-[#c9a24d] shadow-[0_4px_25px_rgba(201,162,77,0.35)] relative z-20"
     >
       <div
         ref={trackRef}

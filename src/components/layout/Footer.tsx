@@ -4,7 +4,7 @@ import { PandaLogo } from '../ui/PandaLogo'
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#08121a] text-[#f3efe8] border-t border-white/10 relative z-20">
+    <footer className="bg-[#070708] text-[#f4f1ea] border-t border-white/10 relative z-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
         <div className="flex flex-col md:flex-row items-center justify-between gap-8 border-b border-white/10 pb-12">
           {/* Logo badge (size 32) + Studio identity */}
@@ -26,7 +26,7 @@ export const Footer: React.FC = () => {
               <a
                 key={link.href}
                 href={link.href}
-                className="hover:text-[#ff2e93] transition-colors py-1"
+                className="hover:text-[#c9a24d] transition-colors py-1"
               >
                 {link.label}
               </a>
@@ -35,7 +35,7 @@ export const Footer: React.FC = () => {
               href={studioInfo.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#22e5ff] text-[#22e5ff]/90 transition-colors py-1 flex items-center gap-1"
+              className="hover:text-[#e8e8ec] text-[#e8e8ec]/90 transition-colors py-1 flex items-center gap-1"
             >
               <span>Instagram</span>
             </a>

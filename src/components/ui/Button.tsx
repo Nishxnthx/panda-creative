@@ -26,10 +26,10 @@ export const Button: React.FC<ButtonProps> = ({
   rel,
 }) => {
   const variantStyles: Record<ButtonVariant, string> = {
-    pink: 'bg-[#ff2e93] text-white hover:bg-[#ff1484] shadow-[0_10px_25px_-5px_rgba(255,46,147,0.4)] border border-[#ff2e93]',
-    white: 'bg-[#f3efe8] text-[#0c1a24] hover:bg-white shadow-[0_10px_25px_-5px_rgba(243,239,232,0.25)] border border-[#f3efe8]',
-    outline: 'bg-transparent text-[#f3efe8] border border-white/30 hover:border-[#22e5ff] hover:text-[#22e5ff] hover:bg-white/5',
-    'dark-outline': 'bg-transparent text-[#0c1a24] border border-[#0c1a24]/30 hover:border-[#ff2e93] hover:text-[#ff2e93] hover:bg-[#0c1a24]/5',
+    pink: 'bg-[#c9a24d] text-[#0e0e0f] hover:bg-[#b8903f] shadow-[0_10px_25px_-5px_rgba(201,162,77,0.4)] border border-[#c9a24d]',
+    white: 'bg-[#f4f1ea] text-[#0e0e0f] hover:bg-white shadow-[0_10px_25px_-5px_rgba(244,241,234,0.25)] border border-[#f4f1ea]',
+    outline: 'bg-transparent text-[#f4f1ea] border border-white/30 hover:border-[#e8e8ec] hover:text-[#e8e8ec] hover:bg-white/5',
+    'dark-outline': 'bg-transparent text-[#0e0e0f] border border-[#0e0e0f]/30 hover:border-[#c9a24d] hover:text-[#c9a24d] hover:bg-[#0e0e0f]/5',
   }
 
   const baseStyles = `group h-[54px] rounded-full px-7 inline-flex items-center justify-center gap-2.5 font-bold uppercase text-xs md:text-sm tracking-wider cursor-pointer transition-all duration-300 select-none btn-shine ${variantStyles[variant]} ${className}`

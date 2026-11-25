@@ -75,12 +75,12 @@ export const Services: React.FC = () => {
     <section
       id="services"
       ref={sectionRef}
-      className="py-24 sm:py-32 bg-[#0c1a24] text-[#f3efe8] relative z-10"
+      className="py-24 sm:py-32 bg-[#0e0e0f] text-[#f4f1ea] relative z-10"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#ff2e93] mb-3">
+          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#c9a24d] mb-3">
             What we shoot
           </p>
           <h2
@@ -93,7 +93,7 @@ export const Services: React.FC = () => {
               </span>
             ))}
           </h2>
-          <p className="font-script text-xl sm:text-2xl text-[#e8b85c] mt-4">
+          <p className="font-script text-xl sm:text-2xl text-[#e0c386] mt-4">
             Cherished milestones documented with soul, culture, and timeless artistry.
           </p>
         </div>
@@ -110,7 +110,7 @@ export const Services: React.FC = () => {
               <div
                 key={service.id}
                 data-cursor="book"
-                className="group relative h-[440px] sm:h-[480px] rounded-3xl overflow-hidden bg-[#12303f] border border-white/10 hover:border-[#ff2e93]/50 transition-all duration-500 shadow-xl flex flex-col justify-end cursor-pointer"
+                className="group relative h-[440px] sm:h-[480px] rounded-3xl overflow-hidden bg-[#1c1c1f] border border-white/10 hover:border-[#c9a24d]/50 transition-all duration-500 shadow-xl flex flex-col justify-end cursor-pointer"
               >
                 {/* Background Photo Slot */}
                 <div className="absolute inset-0 z-0">
@@ -122,16 +122,16 @@ export const Services: React.FC = () => {
                     imageClassName="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                   />
                   {/* Subtle gradient vignette */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#08121a] via-[#08121a]/50 to-transparent group-hover:via-[#08121a]/70 transition-all duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#070708] via-[#070708]/50 to-transparent group-hover:via-[#070708]/70 transition-all duration-500" />
                 </div>
 
 
                 {/* Card Content Sliding on Hover */}
                 <div className="relative z-10 p-6 sm:p-7 flex flex-col justify-end transition-all duration-500">
-                  <span className="text-[11px] font-mono uppercase tracking-widest text-[#22e5ff] font-semibold mb-1">
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-[#e8e8ec] font-semibold mb-1">
                     Event Coverage
                   </span>
-                  <h3 className="heading-wide text-2xl sm:text-3xl font-extrabold text-white mb-2 group-hover:text-[#ff2e93] transition-colors">
+                  <h3 className="heading-wide text-2xl sm:text-3xl font-extrabold text-white mb-2 group-hover:text-[#c9a24d] transition-colors">
                     {service.title}
                   </h3>
 
@@ -141,7 +141,7 @@ export const Services: React.FC = () => {
                       <p className="text-sm text-white/85 leading-relaxed pt-2 border-t border-white/15">
                         {service.description}
                       </p>
-                      <div className="mt-4 flex items-center text-xs font-bold uppercase tracking-wider text-[#22e5ff]">
+                      <div className="mt-4 flex items-center text-xs font-bold uppercase tracking-wider text-[#e8e8ec]">
                         <span>Inquire about this event</span>
                       </div>
                     </div>

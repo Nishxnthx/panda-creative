@@ -73,18 +73,18 @@ export const WeddingPackage: React.FC = () => {
     <section
       id="packages"
       ref={sectionRef}
-      className="py-24 sm:py-32 bg-[#f3efe8] text-[#0c1a24] relative z-10"
+      className="py-24 sm:py-32 bg-[#f4f1ea] text-[#161617] relative z-10"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl mb-16 sm:mb-20">
-          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#ff2e93] mb-3">
+          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#8a6a1f] mb-3">
             Signature Wedding Collection
           </p>
-          <h2 className="heading-wide text-3xl sm:text-5xl lg:text-6xl text-[#0c1a24] tracking-tight font-extrabold uppercase leading-none">
+          <h2 className="heading-wide text-3xl sm:text-5xl lg:text-6xl text-[#161617] tracking-tight font-extrabold uppercase leading-none">
             {weddingPackageData.heading}
           </h2>
-          <p className="font-script text-2xl sm:text-3xl text-[#12303f] mt-4 font-semibold">
+          <p className="font-script text-2xl sm:text-3xl text-[#161617] mt-4 font-semibold">
             Every moment of your holy union preserved in cinematic luxury.
           </p>
         </div>
@@ -96,16 +96,16 @@ export const WeddingPackage: React.FC = () => {
             {weddingPackageData.inclusions.map((item, idx) => (
               <div
                 key={idx}
-                className="group flex items-center gap-5 p-5 sm:p-6 rounded-2xl bg-white border border-[#0c1a24]/10 hover:border-[#ff2e93] shadow-sm hover:shadow-md transition-all duration-300"
+                className="group flex items-center gap-5 p-5 sm:p-6 rounded-2xl bg-white border border-[#161617]/10 hover:border-[#c9a24d] shadow-sm hover:shadow-md transition-all duration-300"
               >
-                <div className="w-12 h-12 rounded-xl bg-[#0c1a24] text-white flex items-center justify-center font-mono font-extrabold text-base flex-shrink-0 group-hover:bg-[#ff2e93] transition-colors">
+                <div className="w-12 h-12 rounded-xl bg-[#161617] text-white flex items-center justify-center font-mono font-extrabold text-base flex-shrink-0 group-hover:bg-[#c9a24d] group-hover:text-[#0e0e0f] transition-colors">
                   0{idx + 1}
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-base sm:text-lg font-bold text-[#0c1a24] group-hover:text-[#ff2e93] transition-colors">
+                  <h3 className="text-base sm:text-lg font-bold text-[#161617] group-hover:text-[#c9a24d] transition-colors">
                     {item}
                   </h3>
-                  <span className="text-xs text-[#0c1a24]/60 font-medium">
+                  <span className="text-xs text-[#161617]/60 font-medium">
                     Signature Coimbatore studio coverage & master post-processing
                   </span>
                 </div>
@@ -119,18 +119,18 @@ export const WeddingPackage: React.FC = () => {
           {/* Right: Dark Complementary Card (5 cols) */}
           <div
             ref={cardRef}
-            className="lg:col-span-5 relative rounded-3xl bg-[#0c1a24] text-white p-8 sm:p-10 shadow-2xl border border-white/10 overflow-hidden flex flex-col justify-between"
+            className="lg:col-span-5 relative rounded-3xl bg-[#0e0e0f] text-white p-8 sm:p-10 shadow-2xl border border-white/10 overflow-hidden flex flex-col justify-between"
           >
             {/* Top Right "COMPLEMENTARY" Tag */}
             <div className="absolute top-0 right-0">
-              <div className="bg-[#ff2e93] text-white text-[11px] font-extrabold tracking-widest uppercase px-6 py-2.5 rounded-bl-2xl shadow-lg flex items-center gap-1.5 font-mono">
+              <div className="bg-[#c9a24d] text-[#0e0e0f] text-[11px] font-extrabold tracking-widest uppercase px-6 py-2.5 rounded-bl-2xl shadow-lg flex items-center gap-1.5 font-mono">
                 <span>✦</span>
                 <span>{weddingPackageData.complementary.tag}</span>
               </div>
             </div>
 
             <div className="pt-6">
-              <span className="text-xs uppercase font-mono tracking-widest text-[#22e5ff] font-semibold">
+              <span className="text-xs uppercase font-mono tracking-widest text-[#e8e8ec] font-semibold">
                 Special Studio Bonus
               </span>
 

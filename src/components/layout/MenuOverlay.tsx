@@ -60,7 +60,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => 
     <div
       ref={overlayRef}
       style={{ clipPath: 'circle(0% at top right)' }}
-      className={`fixed inset-0 z-50 bg-[#08121a]/95 backdrop-blur-2xl flex flex-col justify-between p-8 md:p-12 transition-all ${
+      className={`fixed inset-0 z-50 bg-[#070708]/95 backdrop-blur-2xl flex flex-col justify-between p-8 md:p-12 transition-all ${
         isOpen ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
@@ -75,7 +75,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => 
         <button
           onClick={onClose}
           aria-label="Close menu"
-          className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#ff2e93] hover:text-[#ff2e93] transition-colors"
+          className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#c9a24d] hover:text-[#c9a24d] transition-colors"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -90,10 +90,10 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => 
             key={link.href}
             href={link.href}
             onClick={onClose}
-            className="group flex items-center justify-between text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white/90 hover:text-[#ff2e93] transition-colors"
+            className="group flex items-center justify-between text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-white/90 hover:text-[#c9a24d] transition-colors"
           >
             <span>{link.label}</span>
-            <span className="text-xs font-mono text-[#22e5ff] opacity-60 group-hover:opacity-100 transition-opacity">
+            <span className="text-xs font-mono text-[#e8e8ec] opacity-60 group-hover:opacity-100 transition-opacity">
               0{idx + 1} ↗
             </span>
           </a>
@@ -103,7 +103,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ isOpen, onClose }) => 
       {/* Bottom Contact Pill & Location */}
       <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="text-center sm:text-left">
-          <p className="text-xs uppercase tracking-widest text-[#22e5ff] font-semibold">
+          <p className="text-xs uppercase tracking-widest text-[#e8e8ec] font-semibold">
             {studioInfo.location}
           </p>
           <p className="text-sm text-white/70 mt-1 font-script">

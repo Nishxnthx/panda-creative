@@ -113,12 +113,12 @@ export const Gallery: React.FC = () => {
     <section
       id="work"
       ref={sectionRef}
-      className="py-24 sm:py-32 bg-[#08121a] text-[#f3efe8] relative z-10"
+      className="py-24 sm:py-32 bg-[#070708] text-[#f4f1ea] relative z-10"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#22e5ff] mb-3">
+          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#e8e8ec] mb-3">
             Portfolio
           </p>
           <h2
@@ -131,7 +131,7 @@ export const Gallery: React.FC = () => {
               </span>
             ))}
           </h2>
-          <p className="font-script text-xl sm:text-2xl text-[#e8b85c] mt-4">
+          <p className="font-script text-xl sm:text-2xl text-[#e0c386] mt-4">
             A glimpse into real stories, raw joy, and preserved heritage.
           </p>
         </div>
@@ -146,7 +146,7 @@ export const Gallery: React.FC = () => {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-6 py-2.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider transition-all duration-300 cursor-pointer ${
                   isActive
-                    ? 'bg-[#ff2e93] text-white shadow-[0_4px_20px_rgba(255,46,147,0.4)] scale-105'
+                    ? 'bg-[#c9a24d] text-[#0e0e0f] shadow-[0_4px_20px_rgba(201,162,77,0.4)] scale-105'
                     : 'bg-white/5 border border-white/15 text-white/75 hover:border-white/35 hover:text-white hover:bg-white/10'
                 }`}
               >
@@ -166,7 +166,7 @@ export const Gallery: React.FC = () => {
               key={item.id}
               data-cursor="view"
               onClick={() => setSelectedPhoto(item)}
-              className="gallery-tile break-inside-avoid group relative rounded-2xl overflow-hidden bg-[#0c1a24] border border-white/10 hover:border-[#22e5ff]/50 shadow-xl cursor-pointer transition-colors duration-300"
+              className="gallery-tile break-inside-avoid group relative rounded-2xl overflow-hidden bg-[#0e0e0f] border border-white/10 hover:border-[#e8e8ec]/50 shadow-xl cursor-pointer transition-colors duration-300"
             >
               <PhotoSlot
                 src={item.src}
@@ -180,13 +180,13 @@ export const Gallery: React.FC = () => {
               {/* Hover Overlay: Slow zoom + category caption revealed by clip-path */}
               <div
                 style={{ clipPath: 'polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)' }}
-                className="absolute inset-0 bg-gradient-to-t from-[#08121a]/95 via-[#08121a]/60 to-transparent p-6 flex flex-col justify-end group-hover:[clip-path:polygon(0%_0%,100%_0%,100%_100%,0%_100%)] transition-[clip-path] duration-500 ease-out"
+                className="absolute inset-0 bg-gradient-to-t from-[#070708]/95 via-[#070708]/60 to-transparent p-6 flex flex-col justify-end group-hover:[clip-path:polygon(0%_0%,100%_0%,100%_100%,0%_100%)] transition-[clip-path] duration-500 ease-out"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#22e5ff] font-bold">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#e8e8ec] font-bold">
                     {item.category}
                   </span>
-                  <span className="w-8 h-8 rounded-full bg-[#ff2e93] text-white flex items-center justify-center text-xs font-bold shadow-md">
+                  <span className="w-8 h-8 rounded-full bg-[#c9a24d] text-[#0e0e0f] flex items-center justify-center text-xs font-bold shadow-md">
                     ↗
                   </span>
                 </div>

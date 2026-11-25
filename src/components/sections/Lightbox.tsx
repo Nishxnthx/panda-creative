@@ -61,12 +61,12 @@ export const Lightbox: React.FC<LightboxProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Image Lightbox"
-      className="fixed inset-0 z-50 bg-[#08121a]/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 lg:p-8 animate-fadeIn"
+      className="fixed inset-0 z-50 bg-[#070708]/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 lg:p-8 animate-fadeIn"
     >
       {/* Top Bar: Counter & Close Button */}
       <div className="flex items-center justify-between w-full max-w-6xl mx-auto z-10">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-mono uppercase tracking-widest text-[#22e5ff]">
+          <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-mono uppercase tracking-widest text-[#e8e8ec]">
             {photo.category}
           </span>
           <span className="text-xs font-mono text-white/60">
@@ -77,7 +77,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
         <button
           onClick={onClose}
           aria-label="Close lightbox"
-          className="w-12 h-12 rounded-full bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#ff2e93] hover:border-[#ff2e93] transition-colors focus:outline-none"
+          className="w-12 h-12 rounded-full bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#c9a24d] hover:border-[#c9a24d] hover:text-[#0e0e0f] transition-colors focus:outline-none"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -91,7 +91,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
         <button
           onClick={handlePrev}
           aria-label="Previous photo"
-          className="absolute left-2 sm:left-4 z-20 w-12 h-12 rounded-full bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#ff2e93] hover:border-[#ff2e93] transition-all focus:outline-none backdrop-blur-sm"
+          className="absolute left-2 sm:left-4 z-20 w-12 h-12 rounded-full bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#c9a24d] hover:border-[#c9a24d] hover:text-[#0e0e0f] transition-all focus:outline-none backdrop-blur-sm"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -99,7 +99,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
         </button>
 
         {/* Image / Fallback Container */}
-        <div className="max-h-[75vh] max-w-full flex items-center justify-center rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-[#0c1a24]">
+        <div className="max-h-[75vh] max-w-full flex items-center justify-center rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-[#0e0e0f]">
           {photo.src ? (
             <img
               src={photo.src}
@@ -107,8 +107,8 @@ export const Lightbox: React.FC<LightboxProps> = ({
               className="max-h-[75vh] w-auto object-contain select-none transition-all duration-300"
             />
           ) : (
-            <div className="w-[80vw] max-w-lg h-96 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#12303f] to-[#08121a]">
-              <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-[#ff2e93] mb-4">
+            <div className="w-[80vw] max-w-lg h-96 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#1c1c1f] to-[#070708]">
+              <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-[#c9a24d] mb-4">
                 <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 </svg>
@@ -123,7 +123,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
         <button
           onClick={handleNext}
           aria-label="Next photo"
-          className="absolute right-2 sm:right-4 z-20 w-12 h-12 rounded-full bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#ff2e93] hover:border-[#ff2e93] transition-all focus:outline-none backdrop-blur-sm"
+          className="absolute right-2 sm:right-4 z-20 w-12 h-12 rounded-full bg-black/50 border border-white/20 text-white flex items-center justify-center hover:bg-[#c9a24d] hover:border-[#c9a24d] hover:text-[#0e0e0f] transition-all focus:outline-none backdrop-blur-sm"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

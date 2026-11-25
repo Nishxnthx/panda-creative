@@ -53,13 +53,13 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
     <div
       ref={containerRef}
       style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
-      className="fixed inset-0 z-[100] bg-[#08121a] flex flex-col items-center justify-center p-6 select-none"
+      className="fixed inset-0 z-[100] bg-[#070708] flex flex-col items-center justify-center p-6 select-none"
     >
       <div className="flex flex-col items-center gap-6 max-w-sm w-full text-center">
         {/* Logo Badge */}
         <div className="relative">
           <PandaLogo size={76} className="shadow-2xl animate-pulse" />
-          <div className="absolute -inset-2 rounded-full border border-[#ff2e93]/30 animate-ping pointer-events-none" />
+          <div className="absolute -inset-2 rounded-full border border-[#c9a24d]/30 animate-ping pointer-events-none" />
         </div>
 
         {/* Studio Name with Glitch Shadow */}
@@ -67,7 +67,7 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
           {studioInfo.shortName}
         </h1>
 
-        <p className="text-xs uppercase tracking-[0.3em] text-[#22e5ff] font-bold">
+        <p className="text-xs uppercase tracking-[0.3em] text-[#e8e8ec] font-bold">
           Coimbatore
         </p>
 
@@ -75,13 +75,13 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
         <div className="mt-8 flex flex-col items-center gap-2 w-48">
           <div className="flex items-baseline justify-between w-full font-mono text-xs text-white/70">
             <span className="uppercase tracking-wider">Loading</span>
-            <span className="text-[#ff2e93] font-bold text-sm">{count}%</span>
+            <span className="text-[#c9a24d] font-bold text-sm">{count}%</span>
           </div>
           {/* Progress bar line */}
           <div className="w-full h-[2px] bg-white/10 rounded-full overflow-hidden">
             <div
               style={{ width: `${count}%` }}
-              className="h-full bg-gradient-to-r from-[#ff2e93] to-[#22e5ff] transition-all duration-75"
+              className="h-full bg-gradient-to-r from-[#c9a24d] to-[#e8e8ec] transition-all duration-75"
             />
           </div>
         </div>

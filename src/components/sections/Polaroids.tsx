@@ -122,12 +122,12 @@ export const Polaroids: React.FC = () => {
     <section
       id="polaroids"
       ref={sectionRef}
-      className="py-24 sm:py-32 bg-gradient-to-b from-[#12303f] via-[#0d2230] to-[#0c1a24] text-[#f3efe8] relative z-10 overflow-hidden"
+      className="py-24 sm:py-32 bg-gradient-to-b from-[#1c1c1f] via-[#111113] to-[#0e0e0f] text-[#f4f1ea] relative z-10 overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20 relative">
-          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#22e5ff] mb-2">
+          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#e8e8ec] mb-2">
             {polaroidsData.kicker}
           </p>
 
@@ -139,14 +139,14 @@ export const Polaroids: React.FC = () => {
             {/* Pulsing "20% OFF" badge */}
             <div
               ref={badgeRef}
-              className="relative inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#ff2e93] text-white font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(255,46,147,0.7)]"
+              className="relative inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#c9a24d] text-[#0e0e0f] font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(201,162,77,0.7)]"
             >
               <span className="animate-pulse">{polaroidsData.discountBadge}</span>
-              <span className="absolute -inset-1 rounded-full border border-[#ff2e93] animate-ping opacity-75 pointer-events-none" />
+              <span className="absolute -inset-1 rounded-full border border-[#c9a24d] animate-ping opacity-75 pointer-events-none" />
             </div>
           </div>
 
-          <p className="font-script text-2xl sm:text-3xl text-[#e8b85c] mt-3">
+          <p className="font-script text-2xl sm:text-3xl text-[#e0c386] mt-3">
             {polaroidsData.subheading}
           </p>
         </div>
@@ -156,7 +156,7 @@ export const Polaroids: React.FC = () => {
           {/* Rope 1: First 3 Polaroids */}
           <div className="relative">
             {/* Twine Rope 1 */}
-            <div className="absolute top-2 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-[#e8b85c]/60 to-transparent shadow-sm z-0" />
+            <div className="absolute top-2 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-[#e0c386]/60 to-transparent shadow-sm z-0" />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 lg:gap-10 relative z-10 pt-2">
               {polaroidPhotos.slice(0, 3).map((item, idx) => (
@@ -178,10 +178,10 @@ export const Polaroids: React.FC = () => {
                       alt={item.alt}
                       label={item.caption}
                       aspectRatio="aspect-square"
-                      className="bg-[#0c1a24] rounded-[2px]"
+                      className="bg-[#0e0e0f] rounded-[2px]"
                     />
                     <div className="mt-3 text-center">
-                      <p className="font-script text-base text-[#0c1a24] font-semibold">
+                      <p className="font-script text-base text-[#0e0e0f] font-semibold">
                         {item.caption}
                       </p>
                     </div>
@@ -194,7 +194,7 @@ export const Polaroids: React.FC = () => {
           {/* Rope 2: Next 3 Polaroids */}
           <div className="relative">
             {/* Twine Rope 2 */}
-            <div className="absolute top-2 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-[#e8b85c]/60 to-transparent shadow-sm z-0" />
+            <div className="absolute top-2 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-[#e0c386]/60 to-transparent shadow-sm z-0" />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 lg:gap-10 relative z-10 pt-2">
               {polaroidPhotos.slice(3, 6).map((item, idx) => {
@@ -218,10 +218,10 @@ export const Polaroids: React.FC = () => {
                         alt={item.alt}
                         label={item.caption}
                         aspectRatio="aspect-square"
-                        className="bg-[#0c1a24] rounded-[2px]"
+                        className="bg-[#0e0e0f] rounded-[2px]"
                       />
                       <div className="mt-3 text-center">
-                        <p className="font-script text-base text-[#0c1a24] font-semibold">
+                        <p className="font-script text-base text-[#0e0e0f] font-semibold">
                           {item.caption}
                         </p>
                       </div>
@@ -237,7 +237,7 @@ export const Polaroids: React.FC = () => {
         <div className="text-center mt-16 sm:mt-20 flex flex-col items-center gap-5">
           <p className="text-base sm:text-lg font-mono uppercase tracking-wider text-white/90">
             DM for polaroids:{' '}
-            <span className="text-[#22e5ff] font-bold underline decoration-[#ff2e93]">
+            <span className="text-[#e8e8ec] font-bold underline decoration-[#c9a24d]">
               {studioInfo.phone}
             </span>
           </p>

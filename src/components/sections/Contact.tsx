@@ -36,18 +36,18 @@ export const Contact: React.FC = () => {
   return (
     <section
       id="contact"
-      className="py-24 sm:py-32 bg-gradient-to-b from-[#0c1a24] via-[#12303f] to-[#08121a] text-[#f3efe8] relative z-10"
+      className="py-24 sm:py-32 bg-gradient-to-b from-[#0e0e0f] via-[#1c1c1f] to-[#070708] text-[#f4f1ea] relative z-10"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#ff2e93] mb-3">
+          <p className="text-xs uppercase font-extrabold tracking-[0.25em] text-[#c9a24d] mb-3">
             Get in touch
           </p>
           <h2 className="heading-glitch text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight">
             Book your special day
           </h2>
-          <p className="font-script text-2xl sm:text-3xl text-[#e8b85c] mt-4">
+          <p className="font-script text-2xl sm:text-3xl text-[#e0c386] mt-4">
             Wedding, puberty, baby shower & more. Send us a message.
           </p>
         </div>
@@ -59,18 +59,18 @@ export const Contact: React.FC = () => {
             {/* Phone Row */}
             <a
               href={phoneTel}
-              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#22e5ff] hover:bg-white/10 transition-all duration-300"
+              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#e8e8ec] hover:bg-white/10 transition-all duration-300"
             >
-              <div className="w-13 h-13 rounded-xl bg-[#22e5ff]/10 text-[#22e5ff] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#22e5ff] group-hover:text-[#08121a] transition-all">
+              <div className="w-13 h-13 rounded-xl bg-[#e8e8ec]/10 text-[#e8e8ec] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#e8e8ec] group-hover:text-[#070708] transition-all">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                 </svg>
               </div>
               <div>
-                <p className="text-xs uppercase font-mono tracking-widest text-[#22e5ff] font-semibold">
+                <p className="text-xs uppercase font-mono tracking-widest text-[#e8e8ec] font-semibold">
                   Call Direct
                 </p>
-                <p className="text-base sm:text-lg font-bold text-white group-hover:text-[#22e5ff] transition-colors">
+                <p className="text-base sm:text-lg font-bold text-white group-hover:text-[#e8e8ec] transition-colors">
                   {studioInfo.phone}
                 </p>
               </div>
@@ -79,18 +79,18 @@ export const Contact: React.FC = () => {
             {/* Email Row */}
             <a
               href={emailMailto}
-              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#ff2e93] hover:bg-white/10 transition-all duration-300"
+              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#c9a24d] hover:bg-white/10 transition-all duration-300"
             >
-              <div className="w-13 h-13 rounded-xl bg-[#ff2e93]/10 text-[#ff2e93] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#ff2e93] group-hover:text-white transition-all">
+              <div className="w-13 h-13 rounded-xl bg-[#c9a24d]/10 text-[#c9a24d] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#c9a24d] group-hover:text-[#0e0e0f] transition-all">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </div>
               <div className="overflow-hidden">
-                <p className="text-xs uppercase font-mono tracking-widest text-[#ff2e93] font-semibold">
+                <p className="text-xs uppercase font-mono tracking-widest text-[#c9a24d] font-semibold">
                   Email Studio
                 </p>
-                <p className="text-sm sm:text-base font-bold text-white group-hover:text-[#ff2e93] transition-colors truncate">
+                <p className="text-sm sm:text-base font-bold text-white group-hover:text-[#c9a24d] transition-colors truncate">
                   {studioInfo.email}
                 </p>
               </div>
@@ -101,18 +101,18 @@ export const Contact: React.FC = () => {
               href={studioInfo.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#e8b85c] hover:bg-white/10 transition-all duration-300"
+              className="group flex items-center gap-5 p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#e0c386] hover:bg-white/10 transition-all duration-300"
             >
-              <div className="w-13 h-13 rounded-xl bg-[#e8b85c]/10 text-[#e8b85c] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#e8b85c] group-hover:text-[#08121a] transition-all">
+              <div className="w-13 h-13 rounded-xl bg-[#e0c386]/10 text-[#e0c386] flex items-center justify-center text-xl flex-shrink-0 group-hover:bg-[#e0c386] group-hover:text-[#070708] transition-all">
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
                 </svg>
               </div>
               <div>
-                <p className="text-xs uppercase font-mono tracking-widest text-[#e8b85c] font-semibold">
+                <p className="text-xs uppercase font-mono tracking-widest text-[#e0c386] font-semibold">
                   Follow on Instagram
                 </p>
-                <p className="text-base sm:text-lg font-bold text-white group-hover:text-[#e8b85c] transition-colors">
+                <p className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0c386] transition-colors">
                   {studioInfo.instagram}
                 </p>
               </div>
@@ -138,7 +138,7 @@ export const Contact: React.FC = () => {
           </div>
 
           {/* Right: Interactive Form with Focus Lift (7 cols) */}
-          <div className="lg:col-span-7 bg-[#08121a] p-8 sm:p-10 rounded-3xl border border-white/15 shadow-2xl relative overflow-hidden">
+          <div className="lg:col-span-7 bg-[#070708] p-8 sm:p-10 rounded-3xl border border-white/15 shadow-2xl relative overflow-hidden">
             {isSubmitted ? (
               <div className="text-center py-12 flex flex-col items-center gap-4 animate-fadeIn">
                 <div className="w-18 h-18 rounded-full bg-[#25d366]/20 border-2 border-[#25d366] text-[#25d366] flex items-center justify-center text-3xl mb-2 animate-bounce">
@@ -174,7 +174,7 @@ export const Contact: React.FC = () => {
                       placeholder="e.g. Anand Kumar"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#22e5ff] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(34,229,255,0.15)] transition-all duration-300"
+                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#c9a24d] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(201,162,77,0.15)] transition-all duration-300"
                     />
                   </div>
 
@@ -189,7 +189,7 @@ export const Contact: React.FC = () => {
                       placeholder="e.g. 98765 43210"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#22e5ff] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(34,229,255,0.15)] transition-all duration-300"
+                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#c9a24d] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(201,162,77,0.15)] transition-all duration-300"
                     />
                   </div>
                 </div>
@@ -203,10 +203,10 @@ export const Contact: React.FC = () => {
                     <select
                       value={formData.eventType}
                       onChange={(e) => setFormData({ ...formData, eventType: e.target.value })}
-                      className="px-4 py-3.5 rounded-xl bg-[#0c1a24] border border-white/15 text-white text-sm focus:outline-none focus:border-[#ff2e93] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(255,46,147,0.15)] transition-all duration-300"
+                      className="px-4 py-3.5 rounded-xl bg-[#0e0e0f] border border-white/15 text-white text-sm focus:outline-none focus:border-[#c9a24d] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(201,162,77,0.15)] transition-all duration-300"
                     >
                       {eventTypeOptions.map((opt) => (
-                        <option key={opt} value={opt} className="bg-[#0c1a24] text-white">
+                        <option key={opt} value={opt} className="bg-[#0e0e0f] text-white">
                           {opt}
                         </option>
                       ))}
@@ -222,7 +222,7 @@ export const Contact: React.FC = () => {
                       type="date"
                       value={formData.eventDate}
                       onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#ff2e93] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(255,46,147,0.15)] transition-all duration-300"
+                      className="px-4 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#c9a24d] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(201,162,77,0.15)] transition-all duration-300"
                     />
                   </div>
                 </div>
@@ -237,7 +237,7 @@ export const Contact: React.FC = () => {
                     placeholder="Tell us about your event, venue in Coimbatore, timing, or photo preferences..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#22e5ff] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(34,229,255,0.15)] transition-all duration-300 resize-none"
+                    className="px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 text-sm focus:outline-none focus:border-[#c9a24d] focus:-translate-y-1 focus:shadow-[0_8px_20px_rgba(201,162,77,0.15)] transition-all duration-300 resize-none"
                   />
                 </div>
 
