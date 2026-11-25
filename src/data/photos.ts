@@ -103,7 +103,7 @@ export const heroStackPhotos: PolaroidPhoto[] = [
 export const servicePhotos = [
   {
     serviceId: 'wedding',
-    src: '/wedding.jpg',
+    src: '/wed01.jpg',
     alt: 'Wedding Ceremony Moments',
     label: 'Wedding Ceremonies & Reception',
   },
