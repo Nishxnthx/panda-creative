@@ -33,6 +33,100 @@ export interface HeroSlide {
   caption: string
 }
 
+export interface StudioSlide {
+  cat: string
+  title: string
+  exif: string
+  img: string
+  histogram: string
+}
+
+// Studio RAW vs EDITED Slides (5 real photos from /public with custom tonal histograms)
+export const heroStudioSlides: StudioSlide[] = [
+  {
+    cat: 'WEDDING',
+    title: 'Muhurtham Bliss',
+    exif: 'f/2.8 · 1/250 · ISO 100',
+    img: '/wedding.jpg',
+    histogram: 'M 4 52 L 4 48 Q 20 44, 32 30 T 56 16 T 76 22 T 92 12 T 100 46 L 100 52 Z',
+  },
+  {
+    cat: 'BABY SHOWER',
+    title: 'Valaikappu Glow',
+    exif: 'f/1.8 · 1/400 · ISO 200',
+    img: '/baby.jpg',
+    histogram: 'M 4 52 L 4 46 Q 16 38, 28 20 T 48 8 T 68 24 T 84 38 T 100 50 L 100 52 Z',
+  },
+  {
+    cat: 'ENGAGEMENT',
+    title: 'Golden Promises',
+    exif: 'f/2.0 · 1/500 · ISO 100',
+    img: '/partner-akka.jpg',
+    histogram: 'M 4 52 L 4 50 Q 24 32, 38 14 T 54 28 T 72 10 T 88 34 T 100 48 L 100 52 Z',
+  },
+  {
+    cat: 'BIRTHDAY',
+    title: 'First Joy & Confetti',
+    exif: 'f/2.2 · 1/320 · ISO 400',
+    img: '/bday.jpg',
+    histogram: 'M 4 52 L 4 48 Q 18 26, 30 18 T 50 32 T 66 12 T 82 20 T 100 46 L 100 52 Z',
+  },
+  {
+    cat: 'POLAROIDS',
+    title: 'Cherished Memories',
+    exif: 'f/2.8 · 1/200 · ISO 100',
+    img: '/Ear.jpg',
+    histogram: 'M 4 52 L 4 40 Q 20 36, 36 24 T 58 18 T 78 28 T 92 40 T 100 50 L 100 52 Z',
+  },
+]
+
+export interface AlbumSlide {
+  cat: string
+  title: string
+  sub: string
+  meta: string
+  img: string
+}
+
+// Redesigned Hero Album Slides (5 real photos from /public)
+export const heroAlbumSlides: AlbumSlide[] = [
+  {
+    cat: 'WEDDING',
+    title: 'Muhurtham Bliss',
+    sub: 'Coimbatore · 40-page album',
+    meta: 'f/2.8 · 1/250 · ISO 100',
+    img: '/wedding.jpg',
+  },
+  {
+    cat: 'BABY SHOWER',
+    title: 'Valaikappu Radiance',
+    sub: 'Coimbatore · 32-page album',
+    meta: 'f/1.8 · 1/400 · ISO 200',
+    img: '/baby.jpg',
+  },
+  {
+    cat: 'ENGAGEMENT',
+    title: 'Golden Promises',
+    sub: 'Pollachi · 36-page album',
+    meta: 'f/2.0 · 1/500 · ISO 100',
+    img: '/partner-akka.jpg',
+  },
+  {
+    cat: 'BIRTHDAY',
+    title: 'First Joy & Confetti',
+    sub: 'Coimbatore · 24-page album',
+    meta: 'f/2.2 · 1/320 · ISO 400',
+    img: '/bday.jpg',
+  },
+  {
+    cat: 'POLAROIDS',
+    title: 'Cherished Moments',
+    sub: 'Coimbatore · Custom Box',
+    meta: 'f/2.8 · 1/200 · ISO 100',
+    img: '/Ear.jpg',
+  },
+]
+
 // Featured Work Viewfinder Slideshow (5 photos from /public)
 export const heroSlides: HeroSlide[] = [
   {

@@ -1,6 +1,42 @@
-﻿node_modules
-dist
+﻿# Dependencies
+node_modules/
+
+# Build & Vite cache outputs
+dist/
+dist-ssr/
+.vite/
+*.local
+*.tsbuildinfo
+
+# Environment files (keep .env.example committed)
 .env
 .env.*
+!.env.example
+
+# Logs
+logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Coverage & testing
+coverage/
+
+# Python / general virtual environments & caches (safety net)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS & Editor artifacts
 .DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+
+# Large raw source media / archives not used at runtime
+*.mp4
+public/*.zip

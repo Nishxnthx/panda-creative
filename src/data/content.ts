@@ -4,9 +4,9 @@ export const studioInfo = {
   tagline: 'Capturing moments, creating memories.',
   subline: 'From weddings to baby showers, we make every event unforgettable.',
   location: 'Coimbatore, Tamil Nadu',
-  phone: '96293 58636',
-  whatsapp: '919629358636',
-  email: 'Pandacreative007@gmail.com',
+  phone: '+91 96293 58636',
+  whatsapp: '+91 96293 58636',
+  email: 'pandacreative007@gmail.com',
   instagram: '@panda_creative_007',
   instagramUrl: 'https://instagram.com/panda_creative_007',
   copyright: '© 2026 Panda Creative Photography. All rights reserved.',
@@ -156,3 +156,28 @@ export const eventTypeOptions = [
   'Polaroids',
   'Other',
 ]
+
+export interface HeroStoryPhoto {
+  caption: string
+  alt: string
+}
+
+export const heroStoryPhotos: HeroStoryPhoto[] = [
+  {
+    caption: 'Wedding',
+    alt: 'Traditional South Indian wedding ceremony photography',
+  },
+  {
+    caption: 'Baby shower',
+    alt: 'Valaikappu and baby shower celebration photography',
+  },
+  {
+    caption: 'Engagement',
+    alt: 'Couple engagement portrait photography',
+  },
+  {
+    caption: 'Birthday',
+    alt: 'Birthday celebration photography',
+  },
+]
+

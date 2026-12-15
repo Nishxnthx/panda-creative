@@ -1,689 +1,634 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { studioInfo } from '../../data/content'
-import { heroPhoto, heroSlides } from '../../data/photos'
-import { PhotoSlot } from '../ui/PhotoSlot'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { studioInfo, heroStoryPhotos } from '../../data/content'
+import { STORY_PHOTO_URLS } from '../../hooks/useImageSequence'
 import { Button } from '../ui/Button'
 import { Magnetic } from '../effects/Magnetic'
+import { HeroCameraSequence } from './HeroCameraSequence'
+import { HeroStageDecor } from './HeroStageDecor'
+
+// Ensure ScrollTrigger is registered
+gsap.registerPlugin(ScrollTrigger)
+
+export const PIN_VH_DESKTOP = 300
+export const PIN_VH_MOBILE = 240
+
+interface PhotoWindowConfig {
+  start: number
+  end: number
+  side: 'left' | 'right'
+  slotX: string
+  slotY: string
+  driftX: string
+  driftY: string
+  restRotation: number
+  ejectRotation: number
+}
+
+const PHOTO_WINDOWS: PhotoWindowConfig[] = [
+  {
+    start: 0.14,
+    end: 0.38,
+    side: 'left',
+    slotX: '-30vw',
+    slotY: '-4vh',
+    driftX: '-36vw',
+    driftY: '-7vh',
+    restRotation: -5,
+    ejectRotation: -25,
+  },
+  {
+    start: 0.34,
+    end: 0.58,
+    side: 'right',
+    slotX: '30vw',
+    slotY: '6vh',
+    driftX: '36vw',
+    driftY: '3vh',
+    restRotation: 5,
+    ejectRotation: 25,
+  },
+  {
+    start: 0.54,
+    end: 0.76,
+    side: 'left',
+    slotX: '-30vw',
+    slotY: '-4vh',
+    driftX: '-36vw',
+    driftY: '-7vh',
+    restRotation: -5,
+    ejectRotation: -25,
+  },
+  {
+    start: 0.72,
+    end: 0.90,
+    side: 'right',
+    slotX: '30vw',
+    slotY: '6vh',
+    driftX: '36vw',
+    driftY: '3vh',
+    restRotation: 5,
+    ejectRotation: 25,
+  },
+]
+
+const POLAROID_CAPTION_FONT: React.CSSProperties = {
+  fontFamily: "'Segoe Script', 'Bradley Hand', cursive",
+}
 
 export const Hero: React.FC = () => {
+  const triggerRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
-  const bgImageRef = useRef<HTMLDivElement>(null)
   const leftContentRef = useRef<HTMLDivElement>(null)
+  const textGradientRef = useRef<HTMLDivElement>(null)
+  const flashRef = useRef<HTMLDivElement>(null)
+  const polaroidRefs = useRef<(HTMLDivElement | null)[]>([])
+  const polaroidFloatRefs = useRef<(HTMLDivElement | null)[]>([])
 
-  // Viewfinder refs
-  const tiltWrapRef = useRef<HTMLDivElement>(null)
-  const frameRef = useRef<HTMLDivElement>(null)
-  const sat1Ref = useRef<HTMLDivElement>(null)
-  const sat2Ref = useRef<HTMLDivElement>(null)
-  const progressBarRef = useRef<HTMLDivElement>(null)
-  const captionRef = useRef<HTMLParagraphElement>(null)
-  const categoryRef = useRef<HTMLSpanElement>(null)
-  const slideRefs = useRef<(HTMLDivElement | null)[]>([])
-  const slideImgRefs = useRef<(HTMLDivElement | null)[]>([])
+  const scrollProgressRef = useRef<number>(0)
+  const cameraOffsetRef = useRef<number>(0.24)
+  const isPinnedRef = useRef<boolean>(false)
 
-  const [currentIndex, setCurrentIndex] = useState<number>(0)
-  const [isPaused, setIsPaused] = useState<boolean>(false)
-  const [isMobile, setIsMobile] = useState<boolean>(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false)
 
-  const isAnimatingRef = useRef<boolean>(false)
-  const progressTweenRef = useRef<gsap.core.Tween | null>(null)
-  const zoomTweenRef = useRef<gsap.core.Tween | null>(null)
-  const touchStartXRef = useRef<number>(0)
+  // Pair discovered story photos (up to 4) with copy from content.ts
+  const storyPhotos = STORY_PHOTO_URLS.map((src, idx) => ({
+    src,
+    caption: heroStoryPhotos[idx]?.caption ?? '',
+    alt: heroStoryPhotos[idx]?.alt ?? 'Event photography',
+    win: PHOTO_WINDOWS[idx],
+  })).filter((item) => Boolean(item.win))
 
-  // 10. Preload first slide image for optimal performance
+  // Motion preference detection
   useEffect(() => {
-    if (heroSlides[0]?.src) {
-      const link = document.createElement('link')
-      link.rel = 'preload'
-      link.as = 'image'
-      link.href = heroSlides[0].src
-      document.head.appendChild(link)
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setPrefersReducedMotion(mediaQuery.matches)
 
-      const img = new Image()
-      img.src = heroSlides[0].src
-
-      return () => {
-        if (document.head.contains(link)) {
-          document.head.removeChild(link)
-        }
-      }
+    const handleChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches)
     }
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
   }, [])
 
-  // Check viewport width
+  // GSAP Scrollytelling Timeline & ScrollTrigger Pinning
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768)
-    }
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  // 4. Slide Transition with clip-path wipe & parallax
-  const goToSlide = useCallback(
-    (targetIndex: number) => {
-      if (targetIndex === currentIndex || isAnimatingRef.current) return
-      isAnimatingRef.current = true
-
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const outgoing = slideRefs.current[currentIndex]
-      const incoming = slideRefs.current[targetIndex]
-      const outgoingImg = slideImgRefs.current[currentIndex]
-      const incomingImg = slideImgRefs.current[targetIndex]
-
-      if (prefersReducedMotion) {
-        if (outgoing) gsap.set(outgoing, { opacity: 0, zIndex: 1 })
-        if (incoming) gsap.set(incoming, { opacity: 1, zIndex: 2 })
-        setCurrentIndex(targetIndex)
-        isAnimatingRef.current = false
-        return
-      }
-
-      // Prepare incoming slide
-      if (incoming && incomingImg) {
-        gsap.set(incoming, {
-          clipPath: 'inset(100% 0% 0% 0%)',
-          opacity: 1,
-          zIndex: 10,
-        })
-        gsap.set(incomingImg, {
-          scale: 1.12,
-          yPercent: 0,
-        })
-      }
-
-      if (outgoing) {
-        gsap.set(outgoing, { zIndex: 5 })
-      }
-
-      // Next photo revealed with clip-path wipe (inset bottom to top, 1s, expo.inOut)
-      if (incoming) {
-        gsap.to(incoming, {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          duration: 1,
-          ease: 'expo.inOut',
-          onComplete: () => {
-            if (outgoing) {
-              gsap.set(outgoing, { opacity: 0, zIndex: 1, clipPath: 'inset(0% 0% 0% 0%)' })
-              if (outgoingImg) gsap.set(outgoingImg, { yPercent: 0 })
-            }
-            gsap.set(incoming, { zIndex: 2 })
-            isAnimatingRef.current = false
-          },
-        })
-      }
-
-      // Outgoing image moves up 6% (parallax)
-      if (outgoingImg) {
-        gsap.to(outgoingImg, {
-          yPercent: -6,
-          duration: 1,
-          ease: 'expo.inOut',
-        })
-      }
-
-      // Incoming image slowly zooms from scale 1.12 to 1 over slide duration
-      const slideDuration = isMobile ? 5.5 : 4.5
-      zoomTweenRef.current?.kill()
-      if (incomingImg) {
-        zoomTweenRef.current = gsap.to(incomingImg, {
-          scale: 1,
-          duration: slideDuration,
-          ease: 'none',
-        })
-      }
-
-      // Caption slides up from a mask
-      if (captionRef.current) {
-        gsap.fromTo(
-          captionRef.current,
-          { y: 22, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', delay: 0.2 }
-        )
-      }
-
-      // Category chip pop
-      if (categoryRef.current) {
-        gsap.fromTo(
-          categoryRef.current,
-          { scale: 0.85, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(2)', delay: 0.1 }
-        )
-      }
-
-      setCurrentIndex(targetIndex)
-    },
-    [currentIndex, isMobile]
-  )
-
-  const handleNext = useCallback(() => {
-    if (isAnimatingRef.current) return
-    const nextIdx = (currentIndex + 1) % heroSlides.length
-    goToSlide(nextIdx)
-  }, [currentIndex, goToSlide])
-
-  const handlePrev = useCallback(() => {
-    if (isAnimatingRef.current) return
-    const prevIdx = (currentIndex - 1 + heroSlides.length) % heroSlides.length
-    goToSlide(prevIdx)
-  }, [currentIndex, goToSlide])
-
-  // Autoplay & progress bar management
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) return
-
-    const slideDuration = isMobile ? 5.5 : 4.5
-
-    if (progressBarRef.current) {
-      progressTweenRef.current?.kill()
-      progressTweenRef.current = gsap.fromTo(
-        progressBarRef.current,
-        { width: '0%' },
-        {
-          width: '100%',
-          duration: slideDuration,
-          ease: 'none',
-          onComplete: () => {
-            handleNext()
-          },
-        }
-      )
-
-      if (isPaused) {
-        progressTweenRef.current.pause()
-        zoomTweenRef.current?.pause()
-      }
-    }
-
-    return () => {
-      progressTweenRef.current?.kill()
-    }
-  }, [currentIndex, isPaused, isMobile, handleNext])
-
-  // Pause / Resume listener effects
-  useEffect(() => {
-    if (isPaused) {
-      progressTweenRef.current?.pause()
-      zoomTweenRef.current?.pause()
-    } else {
-      progressTweenRef.current?.resume()
-      zoomTweenRef.current?.resume()
-    }
-  }, [isPaused])
-
-  // Touch swipe support
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartXRef.current = e.touches[0].clientX
-  }
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const touchEndX = e.changedTouches[0].clientX
-    const diff = touchEndX - touchStartXRef.current
-    if (Math.abs(diff) > 40) {
-      if (diff < 0) {
-        handleNext()
-      } else {
-        handlePrev()
-      }
-    }
-  }
-
-  // GSAP Entrance & 3D Tilt Context
-  useEffect(() => {
+    const trigger = triggerRef.current
     const hero = heroRef.current
-    if (!hero) return
+    const leftContent = leftContentRef.current
+    const textGradient = textGradientRef.current
+    const flashEl = flashRef.current
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!trigger || !hero || prefersReducedMotion) return
 
     const ctx = gsap.context(() => {
-      if (prefersReducedMotion) {
-        if (frameRef.current) {
-          gsap.set(frameRef.current, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, opacity: 1 })
-        }
-        return
-      }
+      const isDesktop = window.innerWidth >= 1024
+      const scrollDistance = isDesktop ? `+=${PIN_VH_DESKTOP}%` : `+=${PIN_VH_MOBILE}%`
 
-      // 1. Hero background photo scale
-      if (bgImageRef.current) {
-        gsap.fromTo(
-          bgImageRef.current,
-          { scale: 1.12 },
-          {
-            scale: 1,
-            duration: 1.8,
-            ease: 'power2.out',
-          }
-        )
-      }
-
-      // 2. Left mask words entrance
+      // 1. Initial entrance animation for hero mask words
       const maskWords = hero.querySelectorAll('.hero-mask-word')
       if (maskWords.length > 0) {
         gsap.fromTo(
           maskWords,
-          {
-            y: 60,
-            opacity: 0,
-            filter: 'blur(10px)',
-          },
+          { y: 50, opacity: 0, filter: 'blur(8px)' },
           {
             y: 0,
             opacity: 1,
             filter: 'blur(0px)',
             duration: 1,
-            stagger: 0.12,
+            stagger: 0.1,
             ease: 'power3.out',
             delay: 0.2,
           }
         )
       }
 
-      // 7. Entrance (after loader): frame opens with clip-path reveal (inset 100% to 0) plus scale 1.08 to 1
-      if (frameRef.current) {
-        gsap.fromTo(
-          frameRef.current,
+      // Proxy object for horizontal camera offset drawn inside HeroCameraSequence
+      const cameraOffset = { x: isDesktop ? 0.24 : 0 }
+      cameraOffsetRef.current = cameraOffset.x
+
+      if (leftContent) {
+        gsap.set(leftContent, { opacity: 1, y: 0 })
+      }
+      if (textGradient) {
+        gsap.set(textGradient, { opacity: 1 })
+      }
+
+      // 2. Master Pinned Scrollytelling Timeline (0 -> 1)
+      const setActiveWillChange = (isActive: boolean) => {
+        const wcVal = isActive ? 'transform, opacity' : 'auto'
+        if (leftContent) leftContent.style.willChange = wcVal
+        if (textGradient) textGradient.style.willChange = isActive ? 'opacity' : 'auto'
+        polaroidRefs.current.forEach((el) => {
+          if (el) el.style.willChange = wcVal
+        })
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: trigger,
+          pin: hero,
+          start: 'top top',
+          end: () => scrollDistance,
+          scrub: 0.6,
+          pinSpacing: true,
+          invalidateOnRefresh: true,
+          onToggle: (self) => {
+            isPinnedRef.current = self.isActive
+            setActiveWillChange(self.isActive)
+          },
+          onUpdate: (self) => {
+            const p = self.progress
+            scrollProgressRef.current = p
+
+            // Enable pointer events on hero text whenever visible
+            const isTextInteractive = p < 0.09 || p >= 0.95
+            if (leftContentRef.current) {
+              leftContentRef.current.style.pointerEvents = isTextInteractive ? 'auto' : 'none'
+            }
+
+            // Manage aria-hidden and pointer-events for polaroid photos
+            polaroidRefs.current.forEach((el, idx) => {
+              if (!el) return
+              const win = PHOTO_WINDOWS[idx]
+              if (!win) return
+              const isVisible = p >= win.start && p <= win.end
+              el.setAttribute('aria-hidden', isVisible ? 'false' : 'true')
+              el.style.pointerEvents = isVisible ? 'auto' : 'none'
+            })
+          },
+        },
+      })
+
+      // A. Hero Text fades out by progress 0.10 (0.02 -> 0.10)
+      if (leftContent) {
+        tl.to(
+          leftContent,
+          { opacity: 0, y: -24, duration: 0.08, ease: 'power1.inOut' },
+          0.02
+        )
+      }
+      if (textGradient) {
+        tl.to(
+          textGradient,
+          { opacity: 0, duration: 0.08, ease: 'power1.inOut' },
+          0.02
+        )
+      }
+
+      // B. Desktop camera offset: stays at +24% (0..0.10), glides to center (0.10..0.16),
+      // stays centered through photo beats, glides back to +24% (0.88..0.95)
+      if (isDesktop) {
+        tl.to(
+          cameraOffset,
           {
-            clipPath: 'inset(100% 0% 0% 0%)',
-            scale: 1.08,
+            x: 0,
+            duration: 0.06,
+            ease: 'power2.inOut',
+            onUpdate: () => {
+              cameraOffsetRef.current = cameraOffset.x
+            },
+          },
+          0.10
+        )
+
+        tl.to(
+          cameraOffset,
+          {
+            x: 0.24,
+            duration: 0.07,
+            ease: 'power2.inOut',
+            onUpdate: () => {
+              cameraOffsetRef.current = cameraOffset.x
+            },
+          },
+          0.88
+        )
+      }
+
+      // C. Photos flying out of the camera lens (first 25% eject, middle 50% float, last 25% drift out)
+      polaroidRefs.current.forEach((el, idx) => {
+        const floatEl = polaroidFloatRefs.current[idx]
+        const win = PHOTO_WINDOWS[idx]
+        if (!el || !win) return
+
+        const winDur = win.end - win.start
+        const ejectDur = winDur * 0.25
+        const holdDur = winDur * 0.50
+        const exitDur = winDur * 0.25
+
+        const targetX = isDesktop ? win.slotX : '0vw'
+        const targetY = isDesktop ? win.slotY : '24vh'
+        const targetRot = isDesktop ? win.restRotation : idx % 2 === 0 ? -4 : 4
+        const exitX = isDesktop ? win.driftX : '0vw'
+        const exitY = isDesktop ? win.driftY : '21vh'
+
+        // Subtle shutter-flash at eject start (8% max opacity, ~6% progress duration)
+        if (flashEl) {
+          tl.to(
+            flashEl,
+            { opacity: 0.08, duration: 0.02, ease: 'power1.out' },
+            win.start
+          )
+          tl.to(
+            flashEl,
+            { opacity: 0, duration: 0.04, ease: 'power1.in' },
+            win.start + 0.02
+          )
+        }
+
+        // First 25%: eject from camera lens at stage centre
+        tl.fromTo(
+          el,
+          {
+            x: '0vw',
+            y: isDesktop ? '0vh' : '-12vh',
+            scale: 0.15,
             opacity: 0,
+            rotation: win.ejectRotation,
           },
           {
-            clipPath: 'inset(0% 0% 0% 0%)',
+            x: targetX,
+            y: targetY,
             scale: 1,
             opacity: 1,
-            duration: 1.2,
-            ease: 'expo.out',
-            delay: 0.3,
-          }
+            rotation: targetRot,
+            duration: ejectDur,
+            ease: 'power2.out',
+          },
+          win.start
         )
-      }
 
-      // Brackets draw in (scale 1.6 to 1, opacity 0 to 1)
-      const brackets = hero.querySelectorAll('.viewfinder-bracket')
-      if (brackets.length > 0) {
-        gsap.fromTo(
-          brackets,
-          { scale: 1.6, opacity: 0 },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 0.8,
-            stagger: 0.08,
-            ease: 'back.out(1.7)',
-            delay: 0.7,
-          }
-        )
-      }
-
-      // Satellite cards fly in with 0.12s stagger
-      const satCards = hero.querySelectorAll('.satellite-card')
-      if (satCards.length > 0) {
-        gsap.fromTo(
-          satCards,
-          { opacity: 0, scale: 0.7, y: 50 },
-          {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: 'back.out(1.5)',
-            delay: 0.9,
-          }
-        )
-      }
-
-      // 6. 3D tilt (desktop only): whole assembly tilts toward cursor (max 6deg Y, 4deg X) with gsap.quickTo
-      if (!isMobile && tiltWrapRef.current) {
-        const tiltWrap = tiltWrapRef.current
-        const setTiltY = gsap.quickTo(tiltWrap, 'rotationY', { duration: 0.8, ease: 'power3.out' })
-        const setTiltX = gsap.quickTo(tiltWrap, 'rotationX', { duration: 0.8, ease: 'power3.out' })
-
-        const handleMouseMove = (e: MouseEvent) => {
-          const rect = tiltWrap.getBoundingClientRect()
-          const normalX = ((e.clientX - rect.left) / rect.width) * 2 - 1
-          const normalY = ((e.clientY - rect.top) / rect.height) * 2 - 1
-
-          setTiltY(normalX * 6)
-          setTiltX(-normalY * 4)
-
-          // Satellite cards shift with CSS translate property
-          if (sat1Ref.current) {
-            sat1Ref.current.style.translate = `${(-normalX * 12).toFixed(1)}px ${(-normalY * 12).toFixed(1)}px`
-          }
-          if (sat2Ref.current) {
-            sat2Ref.current.style.translate = `${(-normalX * 18).toFixed(1)}px ${(-normalY * 18).toFixed(1)}px`
-          }
+        // Middle 50%: small 6px vertical float on inner wrapper
+        if (floatEl) {
+          tl.fromTo(
+            floatEl,
+            { y: 0 },
+            { y: -6, duration: holdDur, ease: 'sine.inOut' },
+            win.start + ejectDur
+          )
         }
 
-        const handleMouseLeave = () => {
-          setTiltY(0)
-          setTiltX(0)
-          if (sat1Ref.current) sat1Ref.current.style.translate = '0px 0px'
-          if (sat2Ref.current) sat2Ref.current.style.translate = '0px 0px'
-        }
+        // Last 25%: drift outward 6vw & up 3vh while fading out
+        tl.to(
+          el,
+          {
+            x: exitX,
+            y: exitY,
+            opacity: 0,
+            duration: exitDur,
+            ease: 'power1.in',
+          },
+          win.start + ejectDur + holdDur
+        )
+      })
 
-        hero.addEventListener('mousemove', handleMouseMove)
-        hero.addEventListener('mouseleave', handleMouseLeave)
+      // D. Hero Text & Readability Gradient return cleanly (0.95 -> 1.0)
+      if (leftContent) {
+        tl.to(
+          leftContent,
+          { opacity: 1, y: 0, duration: 0.05, ease: 'power1.inOut' },
+          0.95
+        )
       }
-    }, heroRef)
+      if (textGradient) {
+        tl.to(
+          textGradient,
+          { opacity: 1, duration: 0.05, ease: 'power1.inOut' },
+          0.95
+        )
+      }
+    }, triggerRef)
 
-    return () => ctx.revert()
-  }, [isMobile])
+    // Window resize handler to refresh ScrollTrigger calculations
+    const handleResize = () => {
+      ScrollTrigger.refresh()
+    }
+    window.addEventListener('resize', handleResize)
 
-  const currentSlide = heroSlides[currentIndex] || heroSlides[0]
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      ctx.revert()
+    }
+  }, [prefersReducedMotion, storyPhotos.length])
 
-  return (
-    <section
-      id="hero"
-      ref={heroRef}
-      className="relative min-h-screen w-full flex items-center justify-center overflow-hidden pt-24 pb-16 lg:py-0"
-    >
-      {/* 1. Full-bleed dark photo slot (50% opacity + gradient overlay) */}
-      <div
-        ref={bgImageRef}
-        className="absolute inset-0 z-0 pointer-events-none overflow-hidden"
+  // ==========================================
+  // REDUCED MOTION VIEW: Static Stack (No Pinning)
+  // ==========================================
+  if (prefersReducedMotion) {
+    return (
+      <section
+        id="hero"
+        className="relative w-full min-h-screen bg-[#0e0e0f] pt-28 pb-20 overflow-hidden"
       >
-        <PhotoSlot
-          src={heroPhoto.src}
-          alt={heroPhoto.alt}
-          label={heroPhoto.label}
-          className="w-full h-full opacity-50"
-          imageClassName="w-full h-full object-cover scale-105"
-        />
-        {/* Navy-teal gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e0f] via-[#0e0e0f]/70 to-[#070708]/80" />
-        <div className="absolute inset-0 bg-radial from-transparent via-[#0e0e0f]/50 to-[#0e0e0f]" />
-      </div>
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center py-12">
-        {/* Left Column (7 cols desktop) */}
-        <div
-          ref={leftContentRef}
-          className="lg:col-span-7 flex flex-col items-start text-left"
-        >
-          {/* Coimbatore Location Pill */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md mb-6 shadow-sm">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#25d366] animate-pulse" />
-            <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
-              {studioInfo.location}
-            </span>
-          </div>
-
-          {/* H1 "PANDA CREATIVE" with Glitch Shadow (masked word entrance) */}
-          <div className="overflow-hidden mb-1">
-            <h1 className="hero-mask-word heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight">
-              PANDA CREATIVE
-            </h1>
-          </div>
-
-          {/* H2 "PHOTOGRAPHY" with wide letter-spacing */}
-          <div className="overflow-hidden mb-4">
-            <h2 className="hero-mask-word heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold">
-              PHOTOGRAPHY
-            </h2>
-          </div>
-
-          {/* Script Tagline */}
-          <div className="overflow-hidden mb-4">
-            <p className="hero-mask-word font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug">
-              {studioInfo.tagline}
-            </p>
-          </div>
-
-          {/* Secondary Subline */}
-          <div className="overflow-hidden mb-8 max-w-xl">
-            <p className="hero-mask-word text-sm sm:text-base text-white/80 leading-relaxed font-medium">
-              {studioInfo.subline}
-            </p>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-wrap items-center gap-4">
-            <Magnetic strength={0.3}>
-              <Button variant="pink" href="#contact">
-                Book now
-              </Button>
-            </Magnetic>
-            <Magnetic strength={0.25}>
-              <Button variant="outline" href="#work" showArrow={false}>
-                View our work
-              </Button>
-            </Magnetic>
-          </div>
-        </div>
-
-        {/* Right Column: FEATURED WORK VIEWFINDER (5 cols desktop) */}
-        <div className="lg:col-span-5 flex justify-center items-center relative min-h-[460px] sm:min-h-[540px] w-full">
-          {/* 6. 3D tilt outer wrapper (gsap.quickTo on mouse move) */}
-          <div
-            ref={tiltWrapRef}
-            className="relative w-full max-w-[420px] sm:max-w-[460px] lg:max-w-[480px] mx-auto select-none"
-            style={{
-              perspective: '1000px',
-              transformStyle: 'preserve-3d',
-            }}
-          >
-            {/* 1. Soft pink/cyan glow behind frame */}
-            <div
-              className="absolute -inset-6 bg-gradient-to-tr from-[#c9a24d]/20 via-[#e8e8ec]/15 to-[#c9a24d]/10 blur-2xl rounded-[32px] pointer-events-none -z-10"
-              aria-hidden="true"
-            />
-
-            {/* 1. Main Viewfinder Frame: rounded 20px, aspect-ratio 4/5, height ~70vh, max-h 640px, thin 1px border */}
-            <div
-              ref={frameRef}
-              onMouseEnter={() => setIsPaused(true)}
-              onMouseLeave={() => setIsPaused(false)}
-              onFocus={() => setIsPaused(true)}
-              onBlur={() => setIsPaused(false)}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              tabIndex={0}
-              role="region"
-              aria-label="Featured work slideshow"
-              className="relative w-full aspect-[4/5] max-h-[640px] rounded-[20px] border border-white/15 overflow-hidden bg-[#0e0e0f] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] focus:outline-none focus:ring-1 focus:ring-[#e8e8ec]/50"
-              style={{
-                transformStyle: 'preserve-3d',
-              }}
-            >
-              {/* Slideshow Photo Layers */}
-              {heroSlides.map((slide, idx) => {
-                const isActive = idx === currentIndex
-                return (
-                  <div
-                    key={slide.src + idx}
-                    ref={(el) => {
-                      slideRefs.current[idx] = el
-                    }}
-                    className="absolute inset-0 w-full h-full overflow-hidden"
-                    style={{
-                      opacity: isActive ? 1 : 0,
-                      zIndex: isActive ? 2 : 1,
-                    }}
-                  >
-                    <div
-                      ref={(el) => {
-                        slideImgRefs.current[idx] = el
-                      }}
-                      className="w-full h-full will-change-transform"
-                    >
-                      <PhotoSlot
-                        src={slide.src}
-                        alt={slide.alt}
-                        label={slide.caption}
-                        className="w-full h-full"
-                        imageClassName="w-full h-full object-cover"
-                      />
-                    </div>
-                  </div>
-                )
-              })}
-
-              {/* 2. Viewfinder Overlay (pointer-events-none) */}
-              {/* Four corner brackets (28px each, 2px white lines) */}
-              <div
-                className="viewfinder-bracket absolute top-4 left-4 w-7 h-7 border-t-2 border-l-2 border-white/80 pointer-events-none z-20"
-                aria-hidden="true"
-              />
-              <div
-                className="viewfinder-bracket absolute top-4 right-4 w-7 h-7 border-t-2 border-r-2 border-white/80 pointer-events-none z-20"
-                aria-hidden="true"
-              />
-              <div
-                className="viewfinder-bracket absolute bottom-16 left-4 w-7 h-7 border-b-2 border-l-2 border-white/80 pointer-events-none z-20"
-                aria-hidden="true"
-              />
-              <div
-                className="viewfinder-bracket absolute bottom-16 right-4 w-7 h-7 border-b-2 border-r-2 border-white/80 pointer-events-none z-20"
-                aria-hidden="true"
-              />
-
-              {/* Small red blinking REC dot top-right */}
-              <div
-                className="absolute top-5 right-5 flex items-center gap-1.5 pointer-events-none z-20 bg-black/40 backdrop-blur-xs px-2.5 py-1 rounded-full border border-white/10"
-                aria-hidden="true"
-              >
-                <div className="relative flex items-center justify-center w-2 h-2">
-                  <span className="w-2 h-2 rounded-full bg-[#c9a24d] animate-ping opacity-75 absolute" />
-                  <span className="w-2 h-2 rounded-full bg-[#c9a24d]" />
-                </div>
-                <span className="text-[10px] font-mono font-extrabold tracking-widest text-white/90 uppercase">
-                  REC
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          {/* Main 2-column hero: original text on left, static 16:9 beauty frame on right */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center min-h-[65vh]">
+            {/* Left Column: Original Hero Text Elements */}
+            <div className="lg:col-span-6 flex flex-col items-start text-left z-10">
+              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md mb-6 shadow-sm">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#25d366]" />
+                <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
+                  {studioInfo.location}
                 </span>
               </div>
 
-              {/* Tiny exposure stats bottom-left */}
-              <div
-                className="absolute bottom-16 left-6 pointer-events-none z-20 text-[10px] font-mono uppercase tracking-[0.2em] text-white/70 bg-black/40 backdrop-blur-xs px-2.5 py-1 rounded border border-white/10"
-                aria-hidden="true"
-              >
-                f/2.8 · 1/250 · ISO 100
+              <div className="overflow-hidden mb-1">
+                <h1 className="heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight">
+                  PANDA CREATIVE
+                </h1>
               </div>
 
-              {/* 3. Caption bar at bottom of frame (frosted glass strip) */}
-              <div className="absolute bottom-0 inset-x-0 z-20 bg-[#070708]/75 backdrop-blur-md border-t border-white/15 px-4 py-3 flex items-center justify-between rounded-b-[20px]">
-                {/* Category chip */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    ref={categoryRef}
-                    className="px-2.5 py-0.5 rounded-full bg-[#c9a24d]/20 border border-[#c9a24d]/50 text-[#c9a24d] text-[10px] font-extrabold tracking-wider uppercase inline-block"
-                  >
-                    {currentSlide.category}
-                  </span>
-                </div>
+              <div className="overflow-hidden mb-4">
+                <h2 className="heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold">
+                  PHOTOGRAPHY
+                </h2>
+              </div>
 
-                {/* Caption in Cormorant Garamond italic */}
-                <div className="overflow-hidden flex-1 mx-2 sm:mx-3 text-center sm:text-left">
-                  <p
-                    ref={captionRef}
-                    className="font-script text-base sm:text-lg text-[#f4f1ea] truncate leading-tight font-medium"
-                  >
-                    {currentSlide.caption}
-                  </p>
-                </div>
+              <div className="overflow-hidden mb-4">
+                <p className="font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug">
+                  {studioInfo.tagline}
+                </p>
+              </div>
 
-                {/* Counter & navigation buttons */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    aria-label="Previous slide"
-                    className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white/90 hover:text-white transition-all cursor-pointer text-xs"
-                  >
-                    ‹
-                  </button>
-                  <span className="font-mono text-xs text-white/80 tabular-nums tracking-wider select-none">
-                    {String(currentIndex + 1).padStart(2, '0')} /{' '}
-                    {String(heroSlides.length).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    aria-label="Next slide"
-                    className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white/90 hover:text-white transition-all cursor-pointer text-xs"
-                  >
-                    ›
-                  </button>
-                </div>
+              <div className="overflow-hidden mb-8 max-w-xl">
+                <p className="text-sm sm:text-base text-white/80 leading-relaxed font-medium">
+                  {studioInfo.subline}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <Magnetic strength={0.3}>
+                  <Button variant="pink" href="#contact">
+                    Book now
+                  </Button>
+                </Magnetic>
+                <Magnetic strength={0.25}>
+                  <Button variant="outline" href="#work" showArrow={false}>
+                    View our work
+                  </Button>
+                </Magnetic>
               </div>
             </div>
 
-            {/* 3. Progress bar under the frame (fills pink to cyan during slide) */}
-            <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden mt-3">
-              <div
-                ref={progressBarRef}
-                className="h-full bg-gradient-to-r from-[#c9a24d] to-[#e8e8ec] rounded-full will-change-[width]"
-                style={{ width: '0%' }}
+            {/* Right Column: Static 16:9 Beauty Frame (f_126) */}
+            <div className="lg:col-span-6 flex items-center justify-center relative w-full aspect-video rounded-2xl overflow-hidden bg-[#050505] border border-white/10 shadow-2xl">
+              <HeroCameraSequence
+                mode="scroll"
+                scrollProgress={0}
+                offsetX={0}
+                fit="cover"
+                className="w-full h-full"
+              />
+              <HeroStageDecor
+                scrollProgress={scrollProgressRef}
+                reducedMotion
+                contained
               />
             </div>
+          </div>
 
-            {/* 5. Satellite cards overlapping frame edges */}
-            {/* Card 1: Bottom-left (28% width) */}
-            <div
-              ref={sat1Ref}
-              className="satellite-card absolute -left-[7%] bottom-[10%] w-[28%] z-30 pointer-events-none hidden sm:block"
-            >
-              <div
-                className="w-full aspect-[4/5] rounded-lg border border-white/25 bg-[#070708]/80 backdrop-blur-md p-1 shadow-[0_15px_35px_rgba(0,0,0,0.65)] overflow-hidden"
-                style={{
-                  animation: 'satFloat1 5.6s ease-in-out infinite alternate',
-                }}
-              >
-                <PhotoSlot
-                  src={heroSlides[1]?.src || ''}
-                  alt={heroSlides[1]?.alt || 'Family Moments'}
-                  label={heroSlides[1]?.caption || 'Family Bliss'}
-                  className="w-full h-full rounded-[4px]"
-                  imageClassName="w-full h-full object-cover"
-                />
+          {/* Static Polaroids Grid Below */}
+          {storyPhotos.length > 0 && (
+            <div className="mt-16 pt-8 border-t border-white/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
+                {storyPhotos.map((photo, idx) => (
+                  <div
+                    key={photo.src}
+                    className="w-[56vw] max-w-[260px] lg:w-full lg:max-w-[300px] bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
+                    style={{
+                      transform: `rotate(${idx % 2 === 0 ? -3 : 3}deg)`,
+                    }}
+                  >
+                    <div className="w-full aspect-[4/5] overflow-hidden bg-[#1a1408]/10">
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        width={400}
+                        height={500}
+                        decoding="async"
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        className="w-full h-full object-cover block"
+                      />
+                    </div>
+                    <div className="h-[44px] flex items-center justify-center">
+                      <span
+                        style={POLAROID_CAPTION_FONT}
+                        className="text-[#3a2f1a] text-lg leading-none tracking-tight"
+                      >
+                        {photo.caption}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
+          )}
+        </div>
+      </section>
+    )
+  }
 
-            {/* Card 2: Top-right (22% width) */}
-            <div
-              ref={sat2Ref}
-              className="satellite-card absolute -right-[6%] top-[6%] w-[22%] z-30 pointer-events-none hidden sm:block"
-            >
+  // ==========================================
+  // FULL-SCREEN PINNED SCROLLYTELLING STAGE
+  // ==========================================
+  return (
+    <div ref={triggerRef} className="relative w-full bg-[#050505]">
+      <section
+        id="hero"
+        ref={heroRef}
+        className="relative w-full h-screen pt-20 overflow-hidden bg-[#050505]"
+      >
+        {/* Fixed Header Backing Strip (#0e0e0f behind top 80px header) */}
+        <div
+          className="absolute top-0 left-0 right-0 h-20 bg-[#0e0e0f] pointer-events-none z-0"
+          aria-hidden="true"
+        />
+
+        {/* Full-stage 16:9 Landscape Canvas Wrapper */}
+        <div className="absolute inset-0 top-20 z-0 w-full h-[calc(100vh-5rem)] pointer-events-none overflow-hidden bg-[#050505]">
+          <HeroCameraSequence
+            mode="scroll"
+            scrollProgress={scrollProgressRef}
+            offsetX={cameraOffsetRef}
+            fit="cover"
+            className="w-full h-full"
+          />
+        </div>
+
+        {/* 8% Vertical Fade at Top and Bottom into #0e0e0f */}
+        <div
+          className="absolute inset-0 top-20 z-10 pointer-events-none bg-[linear-gradient(to_bottom,#0e0e0f_0%,transparent_8%,transparent_92%,#0e0e0f_100%)]"
+          aria-hidden="true"
+        />
+
+        {/* Decorative Photography Layers ABOVE frame canvas (z-12) */}
+        <div className="absolute inset-0 top-20 z-12 pointer-events-none overflow-hidden">
+          <HeroStageDecor
+            scrollProgress={scrollProgressRef}
+            cameraOffset={cameraOffsetRef}
+            isPinnedRef={isPinnedRef}
+          />
+        </div>
+
+        {/* Readability Gradient behind Hero Text (fades with hero text) */}
+        <div
+          ref={textGradientRef}
+          className="absolute inset-0 top-20 z-15 pointer-events-none bg-[linear-gradient(to_bottom,rgba(14,14,15,0.45)_0%,rgba(14,14,15,0.85)_70%)] lg:bg-[linear-gradient(to_right,rgba(14,14,15,0.85)_0%,transparent_60%)]"
+          aria-hidden="true"
+        />
+
+        {/* Polaroid Story Photos flying out from camera lens (z-20) */}
+        {storyPhotos.length > 0 && (
+          <div className="absolute inset-0 top-20 z-20 pointer-events-none flex items-center justify-center overflow-hidden">
+            {storyPhotos.map((photo, idx) => (
               <div
-                className="w-full aspect-[4/5] rounded-lg border border-white/25 bg-[#070708]/80 backdrop-blur-md p-1 shadow-[0_15px_35px_rgba(0,0,0,0.65)] overflow-hidden"
-                style={{
-                  animation: 'satFloat2 6.8s ease-in-out infinite alternate',
+                key={photo.src}
+                ref={(el) => {
+                  polaroidRefs.current[idx] = el
                 }}
+                aria-hidden="true"
+                className="absolute opacity-0 pointer-events-none select-none w-[56vw] max-w-[260px] lg:w-[clamp(220px,22vw,340px)] lg:max-w-[340px]"
               >
-                <PhotoSlot
-                  src={heroSlides[3]?.src || ''}
-                  alt={heroSlides[3]?.alt || 'Traditions'}
-                  label={heroSlides[3]?.caption || 'Traditions'}
-                  className="w-full h-full rounded-[4px]"
-                  imageClassName="w-full h-full object-cover"
-                />
+                <div
+                  ref={(el) => {
+                    polaroidFloatRefs.current[idx] = el
+                  }}
+                  className="bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
+                >
+                  <div className="w-full aspect-[4/5] overflow-hidden bg-[#1a1408]/10">
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      width={400}
+                      height={500}
+                      decoding="async"
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      className="w-full h-full object-cover block"
+                    />
+                  </div>
+                  <div className="h-[44px] flex items-center justify-center">
+                    <span
+                      style={POLAROID_CAPTION_FONT}
+                      className="text-[#3a2f1a] text-base sm:text-lg leading-none tracking-tight"
+                    >
+                      {photo.caption}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Subtle Shutter Flash Overlay at each photo eject moment (z-25) */}
+        <div
+          ref={flashRef}
+          className="absolute inset-0 top-20 z-25 bg-white opacity-0 pointer-events-none"
+          aria-hidden="true"
+        />
+
+        {/* Original Hero Text Container (z-30) - untouched elements, copy and styling */}
+        <div className="absolute inset-0 top-20 z-30 pointer-events-none flex items-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div
+              ref={leftContentRef}
+              className="max-w-xl lg:max-w-2xl flex flex-col items-start text-left pointer-events-auto"
+            >
+              {/* Coimbatore Location Pill */}
+              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md mb-6 shadow-sm">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#25d366] animate-pulse" />
+                <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
+                  {studioInfo.location}
+                </span>
+              </div>
+
+              {/* H1 "PANDA CREATIVE" with Glitch Shadow */}
+              <div className="overflow-hidden mb-1">
+                <h1 className="hero-mask-word heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight">
+                  PANDA CREATIVE
+                </h1>
+              </div>
+
+              {/* H2 "PHOTOGRAPHY" with wide letter-spacing */}
+              <div className="overflow-hidden mb-4">
+                <h2 className="hero-mask-word heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold">
+                  PHOTOGRAPHY
+                </h2>
+              </div>
+
+              {/* Script Tagline */}
+              <div className="overflow-hidden mb-4">
+                <p className="hero-mask-word font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug">
+                  {studioInfo.tagline}
+                </p>
+              </div>
+
+              {/* Secondary Subline */}
+              <div className="overflow-hidden mb-8 max-w-xl">
+                <p className="hero-mask-word text-sm sm:text-base text-white/80 leading-relaxed font-medium">
+                  {studioInfo.subline}
+                </p>
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-wrap items-center gap-4">
+                <Magnetic strength={0.3}>
+                  <Button variant="pink" href="#contact">
+                    Book now
+                  </Button>
+                </Magnetic>
+                <Magnetic strength={0.25}>
+                  <Button variant="outline" href="#work" showArrow={false}>
+                    View our work
+                  </Button>
+                </Magnetic>
               </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Satellite Floating Animations & Reduced Motion Overrides */}
-      <style>{`
-        @keyframes satFloat1 {
-          0% { transform: translateY(0px) rotate(-4deg); }
-          100% { transform: translateY(-10px) rotate(-2deg); }
-        }
-        @keyframes satFloat2 {
-          0% { transform: translateY(0px) rotate(5deg); }
-          100% { transform: translateY(-12px) rotate(3deg); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          #hero * {
-            animation: none !important;
-            transition-duration: 0.01ms !important;
-          }
-        }
-      `}</style>
-    </section>
+      </section>
+    </div>
   )
 }

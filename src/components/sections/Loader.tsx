@@ -15,35 +15,80 @@ export const Loader: React.FC<LoaderProps> = ({ onComplete }) => {
     const container = containerRef.current
     if (!container) return
 
+    let isFrame1Ready =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { __heroFrame1Loaded?: boolean }).__heroFrame1Loaded)
+
     const counterObj = { value: 0 }
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        onComplete: () => {
-          onComplete()
-        },
-      })
+      const tl = gsap.timeline()
 
-      // 1. Counter 0 to 100 (1.1s)
+      // Function to trigger final completion wipe once frame 1 is loaded
+      const triggerCompletion = () => {
+        gsap.to(counterObj, {
+          value: 100,
+          duration: 0.25,
+          ease: 'power1.out',
+          onUpdate: () => {
+            setCount(Math.round(counterObj.value))
+          },
+          onComplete: () => {
+            // Upward clip-path wipe revealing the hero
+            gsap.to(container, {
+              clipPath: 'polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)',
+              duration: 0.55,
+              ease: 'power3.inOut',
+              delay: 0.05,
+              onComplete: () => {
+                onComplete()
+              },
+            })
+          },
+        })
+      }
+
+      // Count up towards 98%
       tl.to(counterObj, {
-        value: 100,
-        duration: 1.1,
+        value: 98,
+        duration: 0.85,
         ease: 'power2.inOut',
         onUpdate: () => {
           setCount(Math.round(counterObj.value))
         },
+        onComplete: () => {
+          if (isFrame1Ready) {
+            triggerCompletion()
+          } else {
+            // Wait for frame 1 ready event, with a safety timeout of 1.2s max
+            const onFrameLoaded = () => {
+              isFrame1Ready = true
+              window.removeEventListener('hero-frame-1-loaded', onFrameLoaded)
+              triggerCompletion()
+            }
+            window.addEventListener('hero-frame-1-loaded', onFrameLoaded)
+
+            // Safety timeout so slow connections never stall
+            setTimeout(() => {
+              window.removeEventListener('hero-frame-1-loaded', onFrameLoaded)
+              if (!isFrame1Ready) {
+                isFrame1Ready = true
+                triggerCompletion()
+              }
+            }, 1200)
+          }
+        },
       })
 
-      // 2. Upward clip-path wipe revealing the hero (0.55s, total ~1.65s, strictly under 2s)
-      tl.to(
-        container,
-        {
-          clipPath: 'polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)',
-          duration: 0.55,
-          ease: 'power3.inOut',
-        },
-        '+=0.05'
-      )
+      // If frame 1 finishes while counter is still running
+      const onEarlyFrameLoaded = () => {
+        isFrame1Ready = true
+      }
+      window.addEventListener('hero-frame-1-loaded', onEarlyFrameLoaded)
+
+      return () => {
+        window.removeEventListener('hero-frame-1-loaded', onEarlyFrameLoaded)
+      }
     }, containerRef)
 
     return () => ctx.revert()
