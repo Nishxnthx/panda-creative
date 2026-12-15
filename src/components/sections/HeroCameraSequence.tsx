@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   useImageSequence,
-  USEFUL_START_INDEX,
-  USEFUL_END_INDEX,
-  BEAUTY_FRAME_INDEX,
   DecodedFrame,
   getFrameDimensions,
   isFrameDrawable,
@@ -14,21 +11,19 @@ export interface HeroCameraSequenceProps {
   scrollProgress?: number | React.MutableRefObject<number>
   offsetX?: number | React.MutableRefObject<number>
   zoomDesktop?: number
-  zoomMobile?: number
   className?: string
   fit?: 'cover' | 'contain'
 }
 
 const CROSSFADE_END = 0.08
 const SCRUB_END = 0.94
-export const CAMERA_ZOOM = 1.25 // Desktop zoom (1.0 on mobile) centered on stage
+export const CAMERA_ZOOM = 1.25 // Desktop zoom (mobile always 1.0)
 
 export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
   mode = 'scroll',
   scrollProgress = 0,
   offsetX = 0,
   zoomDesktop = CAMERA_ZOOM,
-  zoomMobile = 1.0,
   className = '',
   fit = 'cover',
 }) => {
@@ -37,6 +32,10 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
 
   const {
     frameCount,
+    usefulStartIndex,
+    usefulEndIndex,
+    beautyFrameIndex,
+    isMobileSet,
     firstFrameLoaded,
     frameVersionRef,
     setTargetIndex,
@@ -52,7 +51,7 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     width: 1,
     height: 1,
     dpr: 1,
-    isDesktop: true,
+    isDesktop: !isMobileSet,
   })
 
   // Motion preference detection
@@ -101,12 +100,14 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) return
 
+    const maxDpr = isMobileSet ? 1.5 : 2
+
     const syncSize = () => {
       const rect = container.getBoundingClientRect()
       const width = Math.max(1, Math.round(rect.width))
       const height = Math.max(1, Math.round(rect.height))
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const isDesktop = window.innerWidth >= 1024
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
+      const isDesktop = !isMobileSet && window.innerWidth >= 1024
 
       sizeRef.current = { width, height, dpr, isDesktop }
 
@@ -127,6 +128,7 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     let lastFrameVersion = -1
     let lastDrawnPrimaryImg: DecodedFrame | null = null
     let lastDrawnSecondaryImg: DecodedFrame | null = null
+    let hasLoggedDrawError = false
 
     const getRawProgress = (): number => {
       if (prefersReducedMotion) return 0
@@ -138,7 +140,7 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     }
 
     const getTargetOffsetX = (): number => {
-      if (prefersReducedMotion) return 0
+      if (prefersReducedMotion || isMobileSet) return 0
       if (typeof offsetX === 'number') return offsetX
       if (typeof offsetX?.current === 'number') return offsetX.current
       return 0
@@ -152,9 +154,9 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     // Autoplay tracking (fractional frame index)
     let autoplayStartTime: number | null = null
     const fps = 24
-    const totalAutoplayFrames = USEFUL_END_INDEX - USEFUL_START_INDEX
-    let currentAutoplayFrame = USEFUL_START_INDEX
-    let targetAutoplayFrame = USEFUL_START_INDEX
+    const totalAutoplayFrames = usefulEndIndex - usefulStartIndex
+    let currentAutoplayFrame = usefulStartIndex
+    let targetAutoplayFrame = usefulStartIndex
 
     const updateTargets = (timestamp: number) => {
       if (prefersReducedMotion) {
@@ -170,20 +172,19 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
         const elapsedSeconds = (timestamp - autoplayStartTime) / 1000
         const frameAdvance = elapsedSeconds * fps
         targetAutoplayFrame = Math.min(
-          USEFUL_END_INDEX,
-          USEFUL_START_INDEX + Math.min(totalAutoplayFrames, frameAdvance)
+          usefulEndIndex,
+          usefulStartIndex + Math.min(totalAutoplayFrames, frameAdvance)
         )
         setTargetIndex(targetAutoplayFrame)
       } else {
         targetProgress = getRawProgress()
-        // Inform sliding window cache of the raw target frame in the scroll direction
         if (targetProgress >= SCRUB_END) {
-          setTargetIndex(BEAUTY_FRAME_INDEX)
+          setTargetIndex(beautyFrameIndex)
         } else if (targetProgress <= CROSSFADE_END) {
-          setTargetIndex(USEFUL_START_INDEX)
+          setTargetIndex(usefulStartIndex)
         } else {
           const scrubT = (targetProgress - CROSSFADE_END) / (SCRUB_END - CROSSFADE_END)
-          setTargetIndex(USEFUL_START_INDEX + scrubT * (USEFUL_END_INDEX - USEFUL_START_INDEX))
+          setTargetIndex(usefulStartIndex + scrubT * (usefulEndIndex - usefulStartIndex))
         }
       }
     }
@@ -198,7 +199,7 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
       if (imgW === 0 || imgH === 0) return
 
       const { width, height, isDesktop } = sizeRef.current
-      const zoom = isDesktop ? zoomDesktop : zoomMobile
+      const zoom = isDesktop ? zoomDesktop : 1.0
       const baseScale =
         fit === 'contain'
           ? Math.min(width / imgW, height / imgH)
@@ -210,15 +211,11 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
 
       const shiftX = isDesktop ? Math.round(width * offsetRatio) : 0
       const dx = Math.round((width - renderW) / 2 + shiftX)
-      const centerY = isDesktop ? height * 0.5 : height * 0.38
+      const centerY = isDesktop ? height * 0.5 : height * 0.42
       const dy = Math.round(centerY - renderH / 2)
 
       ctx.globalAlpha = alpha
-      try {
-        ctx.drawImage(img, dx, dy, renderW, renderH)
-      } catch {
-        // Safely skip if bitmap was evicted concurrently
-      }
+      ctx.drawImage(img, dx, dy, renderW, renderH)
     }
 
     const drawFrameBlend = (
@@ -254,7 +251,6 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
       ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = 'high'
 
-      // Dark spotlight background (#050505) matching frame edges
       ctx.globalAlpha = 1
       ctx.fillStyle = '#050505'
       ctx.fillRect(0, 0, width, height)
@@ -275,13 +271,13 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
 
     const drawState = () => {
       if (prefersReducedMotion) {
-        drawFrameBlend(BEAUTY_FRAME_INDEX, null, 0, 0, `reduced-${BEAUTY_FRAME_INDEX}`)
+        drawFrameBlend(beautyFrameIndex, null, 0, 0, `reduced-${beautyFrameIndex}`)
         return
       }
 
       if (mode === 'autoplay') {
         const floorIdx = Math.floor(currentAutoplayFrame)
-        const ceilIdx = Math.min(USEFUL_END_INDEX, Math.ceil(currentAutoplayFrame))
+        const ceilIdx = Math.min(usefulEndIndex, Math.ceil(currentAutoplayFrame))
         const frac = currentAutoplayFrame - floorIdx
         const blendIdx = ceilIdx !== floorIdx && frac >= 0.02 ? ceilIdx : null
         drawFrameBlend(
@@ -298,17 +294,17 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
 
       if (p >= SCRUB_END) {
         drawFrameBlend(
-          BEAUTY_FRAME_INDEX,
+          beautyFrameIndex,
           null,
           0,
           currentOffsetX,
-          `hold-${BEAUTY_FRAME_INDEX}`
+          `hold-${beautyFrameIndex}`
         )
       } else if (p <= CROSSFADE_END) {
         const blend = Math.max(0, Math.min(1, p / CROSSFADE_END))
-        const blendIdx = blend >= 0.02 ? USEFUL_START_INDEX : null
+        const blendIdx = blend >= 0.02 ? usefulStartIndex : null
         drawFrameBlend(
-          BEAUTY_FRAME_INDEX,
+          beautyFrameIndex,
           blendIdx,
           blend,
           currentOffsetX,
@@ -317,9 +313,9 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
       } else {
         const scrubT = (p - CROSSFADE_END) / (SCRUB_END - CROSSFADE_END)
         const frameFloat =
-          USEFUL_START_INDEX + scrubT * (USEFUL_END_INDEX - USEFUL_START_INDEX)
+          usefulStartIndex + scrubT * (usefulEndIndex - usefulStartIndex)
         const floorIdx = Math.floor(frameFloat)
-        const ceilIdx = Math.min(USEFUL_END_INDEX, Math.ceil(frameFloat))
+        const ceilIdx = Math.min(usefulEndIndex, Math.ceil(frameFloat))
         const frac = frameFloat - floorIdx
         const blendIdx = ceilIdx !== floorIdx && frac >= 0.02 ? ceilIdx : null
 
@@ -333,56 +329,76 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
       }
     }
 
-    // Main rAF loop with lerp smoothing (0.12)
+    // Main rAF loop wrapped in try/catch for low-memory resilience
     const renderLoop = (timestamp: number) => {
-      if (!isVisible) {
-        animationFrameId = requestAnimationFrame(renderLoop)
-        return
-      }
+      try {
+        if (!isVisible) {
+          animationFrameId = requestAnimationFrame(renderLoop)
+          return
+        }
 
-      updateTargets(timestamp)
+        updateTargets(timestamp)
 
-      if (prefersReducedMotion) {
-        currentProgress = 0
-        currentOffsetX = 0
+        if (prefersReducedMotion) {
+          currentProgress = 0
+          currentOffsetX = 0
+          drawState()
+          return
+        }
+
+        if (mode === 'autoplay') {
+          const diffAuto = targetAutoplayFrame - currentAutoplayFrame
+          if (Math.abs(diffAuto) > 0.005) {
+            currentAutoplayFrame += diffAuto * 0.12
+          } else {
+            currentAutoplayFrame = targetAutoplayFrame
+          }
+        } else {
+          const diffP = targetProgress - currentProgress
+          if (Math.abs(diffP) > 0.0001) {
+            currentProgress += diffP * 0.12
+          } else {
+            currentProgress = targetProgress
+          }
+        }
+
+        const diffOff = targetOffsetX - currentOffsetX
+        if (Math.abs(diffOff) > 0.0001) {
+          currentOffsetX += diffOff * 0.12
+        } else {
+          currentOffsetX = targetOffsetX
+        }
+
         drawState()
-        return
-      }
-
-      if (mode === 'autoplay') {
-        const diffAuto = targetAutoplayFrame - currentAutoplayFrame
-        if (Math.abs(diffAuto) > 0.005) {
-          currentAutoplayFrame += diffAuto * 0.12
-        } else {
-          currentAutoplayFrame = targetAutoplayFrame
-        }
-      } else {
-        const diffP = targetProgress - currentProgress
-        if (Math.abs(diffP) > 0.0001) {
-          currentProgress += diffP * 0.12
-        } else {
-          currentProgress = targetProgress
+      } catch (err) {
+        if (!hasLoggedDrawError) {
+          hasLoggedDrawError = true
+          console.warn('[HeroCameraSequence] Draw frame skipped safely:', err)
         }
       }
 
-      const diffOff = targetOffsetX - currentOffsetX
-      if (Math.abs(diffOff) > 0.0001) {
-        currentOffsetX += diffOff * 0.12
-      } else {
-        currentOffsetX = targetOffsetX
-      }
-
-      drawState()
       animationFrameId = requestAnimationFrame(renderLoop)
     }
 
-    drawState()
+    try {
+      drawState()
+    } catch (err) {
+      if (!hasLoggedDrawError) {
+        hasLoggedDrawError = true
+        console.warn('[HeroCameraSequence] Initial draw recovered:', err)
+      }
+    }
+
     animationFrameId = requestAnimationFrame(renderLoop)
 
     const resizeObserver = new ResizeObserver(() => {
-      syncSize()
-      lastRenderedKey = ''
-      drawState()
+      try {
+        syncSize()
+        lastRenderedKey = ''
+        drawState()
+      } catch {
+        // Ignore resize race
+      }
     })
     resizeObserver.observe(container)
 
@@ -392,6 +408,10 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     }
   }, [
     frameCount,
+    usefulStartIndex,
+    usefulEndIndex,
+    beautyFrameIndex,
+    isMobileSet,
     firstFrameLoaded,
     frameVersionRef,
     scrollProgress,
@@ -404,7 +424,6 @@ export const HeroCameraSequence: React.FC<HeroCameraSequenceProps> = ({
     getExactLoadedImage,
     fit,
     zoomDesktop,
-    zoomMobile,
   ])
 
   return (

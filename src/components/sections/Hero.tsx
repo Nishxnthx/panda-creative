@@ -1,18 +1,25 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { Component, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { studioInfo, heroStoryPhotos } from '../../data/content'
-import { STORY_PHOTO_URLS } from '../../hooks/useImageSequence'
+import {
+  STORY_PHOTO_URLS,
+  detectIsMobileHero,
+  loadActiveBeautyFrameUrl,
+} from '../../hooks/useImageSequence'
 import { Button } from '../ui/Button'
 import { Magnetic } from '../effects/Magnetic'
 import { HeroCameraSequence } from './HeroCameraSequence'
 import { HeroStageDecor } from './HeroStageDecor'
 
-// Ensure ScrollTrigger is registered
+// Register ScrollTrigger and ignore mobile address-bar resize jumps (without normalizeScroll)
 gsap.registerPlugin(ScrollTrigger)
+if (typeof window !== 'undefined') {
+  ScrollTrigger.config({ ignoreMobileResize: true })
+}
 
 export const PIN_VH_DESKTOP = 300
-export const PIN_VH_MOBILE = 240
+export const PIN_VH_MOBILE = 200
 
 interface PhotoWindowConfig {
   start: number
@@ -77,7 +84,142 @@ const POLAROID_CAPTION_FONT: React.CSSProperties = {
   fontFamily: "'Segoe Script', 'Bradley Hand', cursive",
 }
 
-export const Hero: React.FC = () => {
+// ==========================================
+// SHARED HERO TEXT BLOCK (untouched copy & styling, mobile-safe pill background)
+// ==========================================
+const HeroTextContent: React.FC<{ animateWords?: boolean }> = ({ animateWords = true }) => {
+  const maskClass = animateWords ? 'hero-mask-word ' : ''
+  return (
+    <>
+      {/* Coimbatore Location Pill (solid rgba on mobile, backdrop-blur on desktop) */}
+      <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[rgba(14,14,15,0.82)] lg:bg-white/10 lg:backdrop-blur-md border border-white/15 mb-6 shadow-sm">
+        <span className="w-2.5 h-2.5 rounded-full bg-[#25d366] animate-pulse" />
+        <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
+          {studioInfo.location}
+        </span>
+      </div>
+
+      {/* H1 "PANDA CREATIVE" with Glitch Shadow */}
+      <div className="overflow-hidden mb-1">
+        <h1 className={`${maskClass}heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight`}>
+          PANDA CREATIVE
+        </h1>
+      </div>
+
+      {/* H2 "PHOTOGRAPHY" with wide letter-spacing */}
+      <div className="overflow-hidden mb-4">
+        <h2 className={`${maskClass}heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold`}>
+          PHOTOGRAPHY
+        </h2>
+      </div>
+
+      {/* Script Tagline */}
+      <div className="overflow-hidden mb-4">
+        <p className={`${maskClass}font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug`}>
+          {studioInfo.tagline}
+        </p>
+      </div>
+
+      {/* Secondary Subline */}
+      <div className="overflow-hidden mb-8 max-w-xl">
+        <p className={`${maskClass}text-sm sm:text-base text-white/80 leading-relaxed font-medium`}>
+          {studioInfo.subline}
+        </p>
+      </div>
+
+      {/* CTA Buttons */}
+      <div className="flex flex-wrap items-center gap-4">
+        <Magnetic strength={0.3}>
+          <Button variant="pink" href="#contact">
+            Book now
+          </Button>
+        </Magnetic>
+        <Magnetic strength={0.25}>
+          <Button variant="outline" href="#work" showArrow={false}>
+            View our work
+          </Button>
+        </Magnetic>
+      </div>
+    </>
+  )
+}
+
+// ==========================================
+// STATIC FALLBACK ON ERROR BOUNDARY CATCH
+// ==========================================
+const HeroStaticFallback: React.FC = () => {
+  const [beautyUrl, setBeautyUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    loadActiveBeautyFrameUrl().then((url) => {
+      if (active && url) {
+        setBeautyUrl(url)
+        ;(window as unknown as { __heroFrame1Loaded?: boolean }).__heroFrame1Loaded = true
+        window.dispatchEvent(new CustomEvent('hero-frame-1-loaded'))
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return (
+    <section
+      id="hero"
+      className="relative w-full min-h-[100svh] bg-[#050505] pt-24 pb-16 flex items-center overflow-hidden"
+    >
+      {beautyUrl && (
+        <img
+          src={beautyUrl}
+          alt="Vintage film camera"
+          className="absolute inset-0 w-full h-full object-cover opacity-80 lg:object-right pointer-events-none"
+        />
+      )}
+      <div
+        className="absolute inset-0 bg-[linear-gradient(to_bottom,#0e0e0f_0%,transparent_10%,transparent_90%,#0e0e0f_100%)] pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(14,14,15,0.88)_0%,transparent_65%)] pointer-events-none"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div className="max-w-xl lg:max-w-2xl flex flex-col items-start text-left">
+          <HeroTextContent animateWords={false} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean
+}
+
+class HeroErrorBoundary extends Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(err: Error) {
+    console.warn('[HeroErrorBoundary] Rendered static fallback:', err)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <HeroStaticFallback />
+    }
+    return this.props.children
+  }
+}
+
+// ==========================================
+// MAIN HERO SCENE
+// ==========================================
+const HeroScene: React.FC = () => {
   const triggerRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const leftContentRef = useRef<HTMLDivElement>(null)
@@ -92,7 +234,6 @@ export const Hero: React.FC = () => {
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false)
 
-  // Pair discovered story photos (up to 4) with copy from content.ts
   const storyPhotos = STORY_PHOTO_URLS.map((src, idx) => ({
     src,
     caption: heroStoryPhotos[idx]?.caption ?? '',
@@ -100,7 +241,6 @@ export const Hero: React.FC = () => {
     win: PHOTO_WINDOWS[idx],
   })).filter((item) => Boolean(item.win))
 
-  // Motion preference detection
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     setPrefersReducedMotion(mediaQuery.matches)
@@ -112,7 +252,6 @@ export const Hero: React.FC = () => {
     return () => mediaQuery.removeEventListener('change', handleChange)
   }, [])
 
-  // GSAP Scrollytelling Timeline & ScrollTrigger Pinning
   useEffect(() => {
     const trigger = triggerRef.current
     const hero = heroRef.current
@@ -123,20 +262,23 @@ export const Hero: React.FC = () => {
     if (!trigger || !hero || prefersReducedMotion) return
 
     const ctx = gsap.context(() => {
-      const isDesktop = window.innerWidth >= 1024
+      const isMobile = detectIsMobileHero()
+      const isDesktop = !isMobile && window.innerWidth >= 1024
       const scrollDistance = isDesktop ? `+=${PIN_VH_DESKTOP}%` : `+=${PIN_VH_MOBILE}%`
 
-      // 1. Initial entrance animation for hero mask words
+      // 1. Hero mask words entrance (avoid heavy filter blur on mobile)
       const maskWords = hero.querySelectorAll('.hero-mask-word')
       if (maskWords.length > 0) {
         gsap.fromTo(
           maskWords,
-          { y: 50, opacity: 0, filter: 'blur(8px)' },
+          isDesktop
+            ? { y: 50, opacity: 0, filter: 'blur(8px)' }
+            : { y: 36, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            filter: 'blur(0px)',
-            duration: 1,
+            ...(isDesktop ? { filter: 'blur(0px)' } : {}),
+            duration: isDesktop ? 1 : 0.75,
             stagger: 0.1,
             ease: 'power3.out',
             delay: 0.2,
@@ -144,18 +286,13 @@ export const Hero: React.FC = () => {
         )
       }
 
-      // Proxy object for horizontal camera offset drawn inside HeroCameraSequence
       const cameraOffset = { x: isDesktop ? 0.24 : 0 }
       cameraOffsetRef.current = cameraOffset.x
 
-      if (leftContent) {
-        gsap.set(leftContent, { opacity: 1, y: 0 })
-      }
-      if (textGradient) {
-        gsap.set(textGradient, { opacity: 1 })
-      }
+      if (leftContent) gsap.set(leftContent, { opacity: 1, y: 0 })
+      if (textGradient) gsap.set(textGradient, { opacity: 1 })
 
-      // 2. Master Pinned Scrollytelling Timeline (0 -> 1)
+      // Dynamic will-change only while pinned
       const setActiveWillChange = (isActive: boolean) => {
         const wcVal = isActive ? 'transform, opacity' : 'auto'
         if (leftContent) leftContent.style.willChange = wcVal
@@ -165,13 +302,14 @@ export const Hero: React.FC = () => {
         })
       }
 
+      // 2. Master Pinned Scrollytelling Timeline (scrub 0.6 desktop / 0.3 mobile)
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: trigger,
           pin: hero,
           start: 'top top',
           end: () => scrollDistance,
-          scrub: 0.6,
+          scrub: isDesktop ? 0.6 : 0.3,
           pinSpacing: true,
           invalidateOnRefresh: true,
           onToggle: (self) => {
@@ -182,13 +320,11 @@ export const Hero: React.FC = () => {
             const p = self.progress
             scrollProgressRef.current = p
 
-            // Enable pointer events on hero text whenever visible
             const isTextInteractive = p < 0.09 || p >= 0.95
             if (leftContentRef.current) {
               leftContentRef.current.style.pointerEvents = isTextInteractive ? 'auto' : 'none'
             }
 
-            // Manage aria-hidden and pointer-events for polaroid photos
             polaroidRefs.current.forEach((el, idx) => {
               if (!el) return
               const win = PHOTO_WINDOWS[idx]
@@ -201,7 +337,7 @@ export const Hero: React.FC = () => {
         },
       })
 
-      // A. Hero Text fades out by progress 0.10 (0.02 -> 0.10)
+      // A. Hero Text fades out by progress 0.10
       if (leftContent) {
         tl.to(
           leftContent,
@@ -217,8 +353,7 @@ export const Hero: React.FC = () => {
         )
       }
 
-      // B. Desktop camera offset: stays at +24% (0..0.10), glides to center (0.10..0.16),
-      // stays centered through photo beats, glides back to +24% (0.88..0.95)
+      // B. Desktop camera offset: +24% (0..0.10) -> center (0.10..0.16) -> +24% (0.88..0.95)
       if (isDesktop) {
         tl.to(
           cameraOffset,
@@ -247,7 +382,7 @@ export const Hero: React.FC = () => {
         )
       }
 
-      // C. Photos flying out of the camera lens (first 25% eject, middle 50% float, last 25% drift out)
+      // C. Photos flying out of the camera lens (transform & opacity only)
       polaroidRefs.current.forEach((el, idx) => {
         const floatEl = polaroidFloatRefs.current[idx]
         const win = PHOTO_WINDOWS[idx]
@@ -264,8 +399,7 @@ export const Hero: React.FC = () => {
         const exitX = isDesktop ? win.driftX : '0vw'
         const exitY = isDesktop ? win.driftY : '21vh'
 
-        // Subtle shutter-flash at eject start (8% max opacity, ~6% progress duration)
-        if (flashEl) {
+        if (flashEl && isDesktop) {
           tl.to(
             flashEl,
             { opacity: 0.08, duration: 0.02, ease: 'power1.out' },
@@ -278,12 +412,11 @@ export const Hero: React.FC = () => {
           )
         }
 
-        // First 25%: eject from camera lens at stage centre
         tl.fromTo(
           el,
           {
             x: '0vw',
-            y: isDesktop ? '0vh' : '-12vh',
+            y: isDesktop ? '0vh' : '-8vh',
             scale: 0.15,
             opacity: 0,
             rotation: win.ejectRotation,
@@ -300,7 +433,6 @@ export const Hero: React.FC = () => {
           win.start
         )
 
-        // Middle 50%: small 6px vertical float on inner wrapper
         if (floatEl) {
           tl.fromTo(
             floatEl,
@@ -310,7 +442,6 @@ export const Hero: React.FC = () => {
           )
         }
 
-        // Last 25%: drift outward 6vw & up 3vh while fading out
         tl.to(
           el,
           {
@@ -341,9 +472,10 @@ export const Hero: React.FC = () => {
       }
     }, triggerRef)
 
-    // Window resize handler to refresh ScrollTrigger calculations
     const handleResize = () => {
-      ScrollTrigger.refresh()
+      if (!detectIsMobileHero()) {
+        ScrollTrigger.refresh()
+      }
     }
     window.addEventListener('resize', handleResize)
 
@@ -360,60 +492,15 @@ export const Hero: React.FC = () => {
     return (
       <section
         id="hero"
-        className="relative w-full min-h-screen bg-[#0e0e0f] pt-28 pb-20 overflow-hidden"
+        className="relative w-full min-h-[100svh] bg-[#0e0e0f] pt-28 pb-20 overflow-hidden"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          {/* Main 2-column hero: original text on left, static 16:9 beauty frame on right */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center min-h-[65vh]">
-            {/* Left Column: Original Hero Text Elements */}
             <div className="lg:col-span-6 flex flex-col items-start text-left z-10">
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md mb-6 shadow-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#25d366]" />
-                <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
-                  {studioInfo.location}
-                </span>
-              </div>
-
-              <div className="overflow-hidden mb-1">
-                <h1 className="heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight">
-                  PANDA CREATIVE
-                </h1>
-              </div>
-
-              <div className="overflow-hidden mb-4">
-                <h2 className="heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold">
-                  PHOTOGRAPHY
-                </h2>
-              </div>
-
-              <div className="overflow-hidden mb-4">
-                <p className="font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug">
-                  {studioInfo.tagline}
-                </p>
-              </div>
-
-              <div className="overflow-hidden mb-8 max-w-xl">
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed font-medium">
-                  {studioInfo.subline}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <Magnetic strength={0.3}>
-                  <Button variant="pink" href="#contact">
-                    Book now
-                  </Button>
-                </Magnetic>
-                <Magnetic strength={0.25}>
-                  <Button variant="outline" href="#work" showArrow={false}>
-                    View our work
-                  </Button>
-                </Magnetic>
-              </div>
+              <HeroTextContent animateWords={false} />
             </div>
 
-            {/* Right Column: Static 16:9 Beauty Frame (f_126) */}
-            <div className="lg:col-span-6 flex items-center justify-center relative w-full aspect-video rounded-2xl overflow-hidden bg-[#050505] border border-white/10 shadow-2xl">
+            <div className="lg:col-span-6 flex items-center justify-center relative w-full aspect-video rounded-2xl overflow-hidden bg-[#050505] border border-white/10 shadow-md lg:shadow-2xl">
               <HeroCameraSequence
                 mode="scroll"
                 scrollProgress={0}
@@ -429,14 +516,13 @@ export const Hero: React.FC = () => {
             </div>
           </div>
 
-          {/* Static Polaroids Grid Below */}
           {storyPhotos.length > 0 && (
             <div className="mt-16 pt-8 border-t border-white/10">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
                 {storyPhotos.map((photo, idx) => (
                   <div
                     key={photo.src}
-                    className="w-[56vw] max-w-[260px] lg:w-full lg:max-w-[300px] bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
+                    className="w-[56vw] max-w-[260px] lg:w-full lg:max-w-[300px] bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_8px_12px_rgba(0,0,0,0.55)] lg:shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
                     style={{
                       transform: `rotate(${idx % 2 === 0 ? -3 : 3}deg)`,
                     }}
@@ -478,16 +564,16 @@ export const Hero: React.FC = () => {
       <section
         id="hero"
         ref={heroRef}
-        className="relative w-full h-screen pt-20 overflow-hidden bg-[#050505]"
+        className="relative w-full min-h-[100svh] h-[100svh] pt-20 overflow-hidden bg-[#050505]"
       >
-        {/* Fixed Header Backing Strip (#0e0e0f behind top 80px header) */}
+        {/* Fixed Header Backing Strip */}
         <div
           className="absolute top-0 left-0 right-0 h-20 bg-[#0e0e0f] pointer-events-none z-0"
           aria-hidden="true"
         />
 
-        {/* Full-stage 16:9 Landscape Canvas Wrapper */}
-        <div className="absolute inset-0 top-20 z-0 w-full h-[calc(100vh-5rem)] pointer-events-none overflow-hidden bg-[#050505]">
+        {/* Full-stage Camera Sequence Wrapper (svh safe height) */}
+        <div className="absolute inset-0 top-20 z-0 w-full h-[calc(100svh-5rem)] pointer-events-none overflow-hidden bg-[#050505]">
           <HeroCameraSequence
             mode="scroll"
             scrollProgress={scrollProgressRef}
@@ -512,7 +598,7 @@ export const Hero: React.FC = () => {
           />
         </div>
 
-        {/* Readability Gradient behind Hero Text (fades with hero text) */}
+        {/* Readability Gradient behind Hero Text */}
         <div
           ref={textGradientRef}
           className="absolute inset-0 top-20 z-15 pointer-events-none bg-[linear-gradient(to_bottom,rgba(14,14,15,0.45)_0%,rgba(14,14,15,0.85)_70%)] lg:bg-[linear-gradient(to_right,rgba(14,14,15,0.85)_0%,transparent_60%)]"
@@ -535,7 +621,7 @@ export const Hero: React.FC = () => {
                   ref={(el) => {
                     polaroidFloatRefs.current[idx] = el
                   }}
-                  className="bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
+                  className="bg-[#f4eddd] pt-[10px] px-[10px] pb-0 shadow-[0_8px_12px_rgba(0,0,0,0.55)] lg:shadow-[0_24px_50px_-12px_rgba(0,0,0,0.7)] rounded-[2px] flex flex-col"
                 >
                   <div className="w-full aspect-[4/5] overflow-hidden bg-[#1a1408]/10">
                     <img
@@ -562,69 +648,21 @@ export const Hero: React.FC = () => {
           </div>
         )}
 
-        {/* Subtle Shutter Flash Overlay at each photo eject moment (z-25) */}
+        {/* Subtle Shutter Flash Overlay (Desktop only) */}
         <div
           ref={flashRef}
-          className="absolute inset-0 top-20 z-25 bg-white opacity-0 pointer-events-none"
+          className="hidden lg:block absolute inset-0 top-20 z-25 bg-white opacity-0 pointer-events-none"
           aria-hidden="true"
         />
 
-        {/* Original Hero Text Container (z-30) - untouched elements, copy and styling */}
+        {/* Original Hero Text Container (z-30) */}
         <div className="absolute inset-0 top-20 z-30 pointer-events-none flex items-center">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div
               ref={leftContentRef}
               className="max-w-xl lg:max-w-2xl flex flex-col items-start text-left pointer-events-auto"
             >
-              {/* Coimbatore Location Pill */}
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md mb-6 shadow-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#25d366] animate-pulse" />
-                <span className="text-xs uppercase font-extrabold tracking-widest text-[#f4f1ea]">
-                  {studioInfo.location}
-                </span>
-              </div>
-
-              {/* H1 "PANDA CREATIVE" with Glitch Shadow */}
-              <div className="overflow-hidden mb-1">
-                <h1 className="hero-mask-word heading-glitch text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white tracking-tight">
-                  PANDA CREATIVE
-                </h1>
-              </div>
-
-              {/* H2 "PHOTOGRAPHY" with wide letter-spacing */}
-              <div className="overflow-hidden mb-4">
-                <h2 className="hero-mask-word heading-wide text-2xl sm:text-4xl md:text-5xl text-[#e8e8ec] tracking-[0.22em] font-extrabold">
-                  PHOTOGRAPHY
-                </h2>
-              </div>
-
-              {/* Script Tagline */}
-              <div className="overflow-hidden mb-4">
-                <p className="hero-mask-word font-script text-2xl sm:text-3xl md:text-4xl text-[#e0c386] leading-snug">
-                  {studioInfo.tagline}
-                </p>
-              </div>
-
-              {/* Secondary Subline */}
-              <div className="overflow-hidden mb-8 max-w-xl">
-                <p className="hero-mask-word text-sm sm:text-base text-white/80 leading-relaxed font-medium">
-                  {studioInfo.subline}
-                </p>
-              </div>
-
-              {/* CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-4">
-                <Magnetic strength={0.3}>
-                  <Button variant="pink" href="#contact">
-                    Book now
-                  </Button>
-                </Magnetic>
-                <Magnetic strength={0.25}>
-                  <Button variant="outline" href="#work" showArrow={false}>
-                    View our work
-                  </Button>
-                </Magnetic>
-              </div>
+              <HeroTextContent />
             </div>
           </div>
         </div>
@@ -632,3 +670,9 @@ export const Hero: React.FC = () => {
     </div>
   )
 }
+
+export const Hero: React.FC = () => (
+  <HeroErrorBoundary>
+    <HeroScene />
+  </HeroErrorBoundary>
+)

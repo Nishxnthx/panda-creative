@@ -3,32 +3,39 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 /**
  * useImageSequence hook
  *
- * Automatically detects and loads 16:9 landscape vintage film camera frames from src/assets/hero-seq/
- * and hero story photos from src/assets/story/ using Vite's import.meta.glob with natural numeric sorting.
+ * Selects a single asset set once on load:
+ * - Mobile / touch: src/assets/hero-seq-mobile/ (70 portrait frames, 540x960)
+ * - Desktop: src/assets/hero-seq/ (126 landscape frames, 1920x1080)
+ *
+ * Uses LAZY import.meta.glob (no eager) so phones never download desktop frames
+ * and desktops never download mobile frames.
  *
  * Memory-efficient Sliding Window Cache:
  * - Decodes frames via fetch -> createImageBitmap (fallback to HTMLImageElement).
- * - Keeps at most indices within +-24 of the current target index, plus permanently pinned
- *   BEAUTY_FRAME_INDEX (f_126) and USEFUL_START_INDEX (f_010) — at most 51 frames decoded in memory.
+ * - Desktop keeps +-24 frames around target (+ start & beauty = max 51 decoded).
+ * - Mobile keeps +-12 frames around target (+ start & beauty = max 27 decoded).
  * - Closes ImageBitmaps and aborts in-flight requests outside the window.
- * - Fetches missing frames lazily ordered by scroll direction, with nearest-loaded fallback.
  */
 
-// Vite glob for camera sequence frames (auto-detects count: 126)
-const frameModules = import.meta.glob('../assets/hero-seq/*.{webp,jpg,jpeg}', {
-  eager: true,
+// Lazy Vite globs (no eager: true) — only the active set's asset URLs are ever requested
+const desktopFrameModules = import.meta.glob('../assets/hero-seq/*.{webp,jpg,jpeg}', {
   query: '?url',
   import: 'default',
-}) as Record<string, string>
+}) as Record<string, () => Promise<string>>
 
-const sortedFrameKeys = Object.keys(frameModules).sort((a, b) =>
+const mobileFrameModules = import.meta.glob('../assets/hero-seq-mobile/*.{webp,jpg,jpeg}', {
+  query: '?url',
+  import: 'default',
+}) as Record<string, () => Promise<string>>
+
+const desktopKeys = Object.keys(desktopFrameModules).sort((a, b) =>
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+)
+const mobileKeys = Object.keys(mobileFrameModules).sort((a, b) =>
   a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
 )
 
-const FRAME_URLS: string[] = sortedFrameKeys.map((key) => frameModules[key])
-const TOTAL_FRAMES = FRAME_URLS.length
-
-// Vite glob for hero story polaroid photos (up to 4, gracefully empty if none exist)
+// Lazy Vite glob for hero story polaroid photos (up to 4, gracefully empty if none exist)
 const storyPhotoModules = import.meta.glob('../assets/story/*.{webp,jpg,jpeg,png}', {
   eager: true,
   query: '?url',
@@ -43,13 +50,52 @@ export const STORY_PHOTO_URLS: string[] = sortedStoryKeys
   .slice(0, 4)
   .map((key) => storyPhotoModules[key])
 
-// Frames 1..9 (indices 0..8) are empty dark gradient. Useful range: index 9 (f_010) to last frame (f_126).
-export const USEFUL_START_INDEX = Math.min(9, Math.max(0, TOTAL_FRAMES - 1))
-export const USEFUL_END_INDEX = Math.max(USEFUL_START_INDEX, TOTAL_FRAMES - 1)
-export const BEAUTY_FRAME_INDEX = USEFUL_END_INDEX
+export function detectIsMobileHero(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches
+}
 
-export const SLIDING_WINDOW_RADIUS = 24
-const MAX_CONCURRENT_DECODES = 6
+export const SLIDING_WINDOW_RADIUS_DESKTOP = 24
+export const SLIDING_WINDOW_RADIUS_MOBILE = 12
+const MAX_CONCURRENT_DECODES_DESKTOP = 6
+const MAX_CONCURRENT_DECODES_MOBILE = 4
+
+export function getActiveSequenceConfig() {
+  const isMobileSet = detectIsMobileHero()
+  const useMobile = isMobileSet && mobileKeys.length > 0
+  const keys = useMobile ? mobileKeys : desktopKeys
+  const loaders = keys.map((k) => (useMobile ? mobileFrameModules[k] : desktopFrameModules[k]))
+  const totalFrames = loaders.length
+
+  // Mobile m_001..m_070: camera appears from m_004 (index 3), settled beauty frame is m_070 (last)
+  // Desktop f_001..f_126: camera appears from f_010 (index 9), settled beauty frame is f_126 (last)
+  const startRaw = useMobile ? 3 : 9
+  const usefulStartIndex = Math.min(startRaw, Math.max(0, totalFrames - 1))
+  const usefulEndIndex = Math.max(usefulStartIndex, totalFrames - 1)
+  const beautyFrameIndex = usefulEndIndex
+  const windowRadius = useMobile ? SLIDING_WINDOW_RADIUS_MOBILE : SLIDING_WINDOW_RADIUS_DESKTOP
+
+  return {
+    isMobileSet: useMobile,
+    loaders,
+    totalFrames,
+    usefulStartIndex,
+    usefulEndIndex,
+    beautyFrameIndex,
+    windowRadius,
+  }
+}
+
+export async function loadActiveBeautyFrameUrl(): Promise<string | null> {
+  const { loaders, beautyFrameIndex } = getActiveSequenceConfig()
+  const loader = loaders[beautyFrameIndex]
+  if (!loader) return null
+  try {
+    return await loader()
+  } catch {
+    return null
+  }
+}
 
 export type DecodedFrame = ImageBitmap | HTMLImageElement
 
@@ -79,6 +125,10 @@ export interface UseImageSequenceResult {
   frames: (DecodedFrame | null)[]
   loadedCount: number
   frameCount: number
+  usefulStartIndex: number
+  usefulEndIndex: number
+  beautyFrameIndex: number
+  isMobileSet: boolean
   isReady: boolean
   firstFrameLoaded: boolean
   frameVersionRef: React.MutableRefObject<number>
@@ -88,9 +138,26 @@ export interface UseImageSequenceResult {
 }
 
 export function useImageSequence(): UseImageSequenceResult {
-  const framesRef = useRef<(DecodedFrame | null)[]>(new Array(TOTAL_FRAMES).fill(null))
+  // Decide active set once on initial mount
+  const configRef = useRef<ReturnType<typeof getActiveSequenceConfig> | null>(null)
+  if (!configRef.current) {
+    configRef.current = getActiveSequenceConfig()
+  }
+  const config = configRef.current
+  const {
+    isMobileSet,
+    loaders,
+    totalFrames,
+    usefulStartIndex,
+    usefulEndIndex,
+    beautyFrameIndex,
+    windowRadius,
+  } = config
+
+  const framesRef = useRef<(DecodedFrame | null)[]>(new Array(totalFrames).fill(null))
+  const resolvedUrlsRef = useRef<(string | null)[]>(new Array(totalFrames).fill(null))
   const inFlightRef = useRef<Map<number, AbortController>>(new Map())
-  const currentTargetRef = useRef<number>(USEFUL_START_INDEX)
+  const currentTargetRef = useRef<number>(usefulStartIndex)
   const scrollDirRef = useRef<1 | -1>(1)
   const activeDecodesRef = useRef<number>(0)
   const isMountedRef = useRef<boolean>(true)
@@ -102,17 +169,22 @@ export function useImageSequence(): UseImageSequenceResult {
 
   const supportsBitmap =
     typeof window !== 'undefined' && typeof createImageBitmap === 'function'
+  const maxConcurrent = isMobileSet
+    ? MAX_CONCURRENT_DECODES_MOBILE
+    : MAX_CONCURRENT_DECODES_DESKTOP
 
-  // Check if an index must stay in memory right now
-  const shouldKeepIndex = useCallback((idx: number, target: number): boolean => {
-    if (idx === BEAUTY_FRAME_INDEX || idx === USEFUL_START_INDEX) return true
-    return Math.abs(idx - target) <= SLIDING_WINDOW_RADIUS
-  }, [])
+  // Keep indices within +-windowRadius plus pinned start and beauty frames
+  const shouldKeepIndex = useCallback(
+    (idx: number, target: number): boolean => {
+      if (idx === beautyFrameIndex || idx === usefulStartIndex) return true
+      return Math.abs(idx - target) <= windowRadius
+    },
+    [beautyFrameIndex, usefulStartIndex, windowRadius]
+  )
 
-  // Evict & close any decoded ImageBitmap / abort in-flight loads outside +-24 window
   const evictOutsideWindow = useCallback(
     (target: number) => {
-      for (let i = 0; i < TOTAL_FRAMES; i++) {
+      for (let i = 0; i < totalFrames; i++) {
         if (shouldKeepIndex(i, target)) continue
 
         const abortCtrl = inFlightRef.current.get(i)
@@ -123,19 +195,18 @@ export function useImageSequence(): UseImageSequenceResult {
 
         const existing = framesRef.current[i]
         if (existing) {
-          // Null out slot BEFORE closing so draw calls never see a closed bitmap
           framesRef.current[i] = null
           if (isImageBitmapFrame(existing)) {
             try {
               existing.close()
             } catch {
-              // Ignore already-closed errors
+              // ignore already closed
             }
           }
         }
       }
     },
-    [shouldKeepIndex]
+    [shouldKeepIndex, totalFrames]
   )
 
   const markFrame1Ready = useCallback(() => {
@@ -146,21 +217,33 @@ export function useImageSequence(): UseImageSequenceResult {
     }
   }, [])
 
-  // Fetch & decode a single frame via ImageBitmap (or HTMLImageElement fallback)
+  // Resolve URL lazily for active set only and decode via createImageBitmap (fallback HTMLImageElement)
   const decodeFrame = useCallback(
     async (idx: number, signal?: AbortSignal): Promise<DecodedFrame | null> => {
-      const url = FRAME_URLS[idx]
-      if (!url) return null
+      const loader = loaders[idx]
+      if (!loader) return null
+
+      let url = resolvedUrlsRef.current[idx]
+      if (!url) {
+        url = await loader()
+        resolvedUrlsRef.current[idx] = url
+      }
+      if (!url || signal?.aborted) return null
 
       if (supportsBitmap) {
-        const res = await fetch(url, { signal })
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const blob = await res.blob()
-        if (signal?.aborted) return null
-        return await createImageBitmap(blob)
+        try {
+          const res = await fetch(url, { signal })
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          const blob = await res.blob()
+          if (signal?.aborted) return null
+          return await createImageBitmap(blob)
+        } catch (err) {
+          if (signal?.aborted) return null
+          // If memory is tight or ImageBitmap fails, let caller fall back cleanly without crashing
+          throw err
+        }
       }
 
-      // HTMLImageElement fallback
       return await new Promise<HTMLImageElement>((resolve, reject) => {
         const img = new Image()
         img.src = url
@@ -177,26 +260,24 @@ export function useImageSequence(): UseImageSequenceResult {
         }
       })
     },
-    [supportsBitmap]
+    [loaders, supportsBitmap]
   )
 
-  // Pump direction-ordered lazy loading inside the current +-24 window
+  // Direction-ordered lazy prefetching within active +-windowRadius
   const pumpWindowQueue = useCallback(() => {
-    if (!isMountedRef.current || TOTAL_FRAMES === 0) return
+    if (!isMountedRef.current || totalFrames === 0) return
 
     const target = currentTargetRef.current
     const dir = scrollDirRef.current
 
-    // Build priority list: target first, then directional ahead frames, then trailing frames
     const candidates: number[] = []
-    if (!framesRef.current[BEAUTY_FRAME_INDEX]) candidates.push(BEAUTY_FRAME_INDEX)
-    if (!framesRef.current[USEFUL_START_INDEX]) candidates.push(USEFUL_START_INDEX)
+    if (!framesRef.current[beautyFrameIndex]) candidates.push(beautyFrameIndex)
+    if (!framesRef.current[usefulStartIndex]) candidates.push(usefulStartIndex)
 
-    const minIdx = Math.max(0, target - SLIDING_WINDOW_RADIUS)
-    const maxIdx = Math.min(TOTAL_FRAMES - 1, target + SLIDING_WINDOW_RADIUS)
+    const minIdx = Math.max(0, target - windowRadius)
+    const maxIdx = Math.min(totalFrames - 1, target + windowRadius)
 
-    // First look ahead in scroll direction, then behind
-    for (let step = 0; step <= SLIDING_WINDOW_RADIUS; step++) {
+    for (let step = 0; step <= windowRadius; step++) {
       const ahead = target + dir * step
       if (ahead >= minIdx && ahead <= maxIdx && !framesRef.current[ahead]) {
         candidates.push(ahead)
@@ -210,7 +291,7 @@ export function useImageSequence(): UseImageSequenceResult {
     }
 
     for (const idx of candidates) {
-      if (activeDecodesRef.current >= MAX_CONCURRENT_DECODES) break
+      if (activeDecodesRef.current >= maxConcurrent) break
       if (framesRef.current[idx] || inFlightRef.current.has(idx)) continue
 
       const controller = new AbortController()
@@ -224,7 +305,6 @@ export function useImageSequence(): UseImageSequenceResult {
 
           if (!decoded) return
 
-          // Check window again before storing; discard immediately if scrolled away
           if (!isMountedRef.current || !shouldKeepIndex(idx, currentTargetRef.current)) {
             if (isImageBitmapFrame(decoded)) {
               try {
@@ -242,7 +322,7 @@ export function useImageSequence(): UseImageSequenceResult {
           const activeCount = framesRef.current.filter(Boolean).length
           setLoadedCount(activeCount)
 
-          if (idx === BEAUTY_FRAME_INDEX) {
+          if (idx === beautyFrameIndex) {
             markFrame1Ready()
           }
         })
@@ -256,13 +336,21 @@ export function useImageSequence(): UseImageSequenceResult {
           }
         })
     }
-  }, [decodeFrame, markFrame1Ready, shouldKeepIndex])
+  }, [
+    beautyFrameIndex,
+    decodeFrame,
+    markFrame1Ready,
+    maxConcurrent,
+    shouldKeepIndex,
+    totalFrames,
+    usefulStartIndex,
+    windowRadius,
+  ])
 
-  // Called smoothly from rAF loop when target frame changes
   const setTargetIndex = useCallback(
     (rawIndex: number) => {
-      if (TOTAL_FRAMES === 0) return
-      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(rawIndex)))
+      if (totalFrames === 0) return
+      const clamped = Math.max(0, Math.min(totalFrames - 1, Math.round(rawIndex)))
       const prev = currentTargetRef.current
 
       if (clamped !== prev) {
@@ -272,14 +360,13 @@ export function useImageSequence(): UseImageSequenceResult {
         pumpWindowQueue()
       }
     },
-    [evictOutsideWindow, pumpWindowQueue]
+    [evictOutsideWindow, pumpWindowQueue, totalFrames]
   )
 
-  // Initial preload: Beauty frame + initial start window
   useEffect(() => {
     isMountedRef.current = true
 
-    if (TOTAL_FRAMES === 0) {
+    if (totalFrames === 0) {
       setIsReady(true)
       markFrame1Ready()
       return
@@ -288,15 +375,15 @@ export function useImageSequence(): UseImageSequenceResult {
     let cancelled = false
 
     const init = async () => {
-      // 1. Prioritize beauty frame (progress 0 poster)
-      if (!framesRef.current[BEAUTY_FRAME_INDEX] && !inFlightRef.current.has(BEAUTY_FRAME_INDEX)) {
+      // 1. Prioritize beauty frame of the active set (m_070 on mobile, f_126 on desktop)
+      if (!framesRef.current[beautyFrameIndex] && !inFlightRef.current.has(beautyFrameIndex)) {
         const ctrl = new AbortController()
-        inFlightRef.current.set(BEAUTY_FRAME_INDEX, ctrl)
+        inFlightRef.current.set(beautyFrameIndex, ctrl)
         try {
-          const decoded = await decodeFrame(BEAUTY_FRAME_INDEX, ctrl.signal)
-          inFlightRef.current.delete(BEAUTY_FRAME_INDEX)
+          const decoded = await decodeFrame(beautyFrameIndex, ctrl.signal)
+          inFlightRef.current.delete(beautyFrameIndex)
           if (!cancelled && decoded) {
-            framesRef.current[BEAUTY_FRAME_INDEX] = decoded
+            framesRef.current[beautyFrameIndex] = decoded
             frameVersionRef.current += 1
             setLoadedCount((prev) => Math.max(prev, 1))
             markFrame1Ready()
@@ -304,7 +391,7 @@ export function useImageSequence(): UseImageSequenceResult {
             decoded.close()
           }
         } catch {
-          inFlightRef.current.delete(BEAUTY_FRAME_INDEX)
+          inFlightRef.current.delete(beautyFrameIndex)
           if (!cancelled) markFrame1Ready()
         }
       } else {
@@ -313,8 +400,7 @@ export function useImageSequence(): UseImageSequenceResult {
 
       if (!cancelled) {
         setIsReady(true)
-        // Warm initial sliding window around USEFUL_START_INDEX
-        currentTargetRef.current = USEFUL_START_INDEX
+        currentTargetRef.current = usefulStartIndex
         pumpWindowQueue()
       }
     }
@@ -328,7 +414,7 @@ export function useImageSequence(): UseImageSequenceResult {
       inFlightRef.current.forEach((ctrl) => ctrl.abort())
       inFlightRef.current.clear()
 
-      for (let i = 0; i < TOTAL_FRAMES; i++) {
+      for (let i = 0; i < totalFrames; i++) {
         const item = framesRef.current[i]
         framesRef.current[i] = null
         if (item && isImageBitmapFrame(item)) {
@@ -340,44 +426,52 @@ export function useImageSequence(): UseImageSequenceResult {
         }
       }
     }
-  }, [decodeFrame, markFrame1Ready, pumpWindowQueue])
+  }, [beautyFrameIndex, decodeFrame, markFrame1Ready, pumpWindowQueue, totalFrames, usefulStartIndex])
 
-  // Get exact loaded image if ready (for fractional ceil blending)
-  const getExactLoadedImage = useCallback((targetIndex: number): DecodedFrame | null => {
-    if (TOTAL_FRAMES === 0) return null
-    const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, targetIndex))
-    const frame = framesRef.current[clamped]
-    return isFrameDrawable(frame) ? frame : null
-  }, [])
+  const getExactLoadedImage = useCallback(
+    (targetIndex: number): DecodedFrame | null => {
+      if (totalFrames === 0) return null
+      const clamped = Math.max(0, Math.min(totalFrames - 1, targetIndex))
+      const frame = framesRef.current[clamped]
+      return isFrameDrawable(frame) ? frame : null
+    },
+    [totalFrames]
+  )
 
-  // Get nearest loaded frame fallback so the canvas never draws blank
-  const getNearestLoadedImage = useCallback((targetIndex: number): DecodedFrame | null => {
-    if (TOTAL_FRAMES === 0) return null
-    const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, targetIndex))
+  const getNearestLoadedImage = useCallback(
+    (targetIndex: number): DecodedFrame | null => {
+      if (totalFrames === 0) return null
+      const clamped = Math.max(0, Math.min(totalFrames - 1, targetIndex))
 
-    const exact = framesRef.current[clamped]
-    if (isFrameDrawable(exact)) return exact
+      const exact = framesRef.current[clamped]
+      if (isFrameDrawable(exact)) return exact
 
-    for (let delta = 1; delta < TOTAL_FRAMES; delta++) {
-      const lower = clamped - delta
-      if (lower >= 0) {
-        const f = framesRef.current[lower]
-        if (isFrameDrawable(f)) return f
+      for (let delta = 1; delta < totalFrames; delta++) {
+        const lower = clamped - delta
+        if (lower >= 0) {
+          const f = framesRef.current[lower]
+          if (isFrameDrawable(f)) return f
+        }
+        const upper = clamped + delta
+        if (upper < totalFrames) {
+          const f = framesRef.current[upper]
+          if (isFrameDrawable(f)) return f
+        }
       }
-      const upper = clamped + delta
-      if (upper < TOTAL_FRAMES) {
-        const f = framesRef.current[upper]
-        if (isFrameDrawable(f)) return f
-      }
-    }
 
-    return null
-  }, [])
+      return null
+    },
+    [totalFrames]
+  )
 
   return {
     frames: framesRef.current,
     loadedCount,
-    frameCount: TOTAL_FRAMES,
+    frameCount: totalFrames,
+    usefulStartIndex,
+    usefulEndIndex,
+    beautyFrameIndex,
+    isMobileSet,
     isReady,
     firstFrameLoaded,
     frameVersionRef,
