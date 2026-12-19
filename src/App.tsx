@@ -5,6 +5,7 @@ import { WhatsAppButton } from './components/layout/WhatsAppButton'
 import { Cursor } from './components/effects/Cursor'
 import { Loader } from './components/sections/Loader'
 import { Hero } from './components/sections/Hero'
+import { LensScene } from './components/sections/LensScene'
 import { ServiceMarquee } from './components/sections/ServiceMarquee'
 import { Services } from './components/sections/Services'
 import { Gallery } from './components/sections/Gallery'
@@ -30,6 +31,7 @@ export const App: React.FC = () => {
       {/* Main Content Sections */}
       <main id="main-content" className="relative z-10">
         <Hero />
+        <LensScene />
         <ServiceMarquee />
         <Services />
         <Gallery />
